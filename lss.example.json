@@ -1,0 +1,13 @@
+{
+  "bold": "data/sub-01/denoised_bold.nii.gz",
+  "mask": "data/sub-01/glm_mask.nii.gz",
+  "trials": "data/sub-01/trials.tsv",
+  "confounds": "data/sub-01/confounds.tsv",
+  "confound_columns": [],
+  "spike_volumes": [],
+  "hrf": "glover",
+  "frame_time_reference_seconds": 0.0,
+  "drift": "cosine_0.008",
+  "minimum_residual_df": null,
+  "maximum_scaled_condition_number": null
+}

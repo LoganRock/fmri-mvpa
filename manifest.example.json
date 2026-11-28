@@ -1,0 +1,26 @@
+{
+  "qc_documentation": "",
+  "anatomy": {
+    "minimum_voxels": 17,
+    "minimum_coverage": 0.7,
+    "thresholds_finalized": false
+  },
+  "randomization": {
+    "mode": "independent_uniform_within_block",
+    "assignment_verified": false,
+    "documentation": ""
+  },
+  "participants": [
+    {
+      "id": "sub-01",
+      "participant_qc_pass": true,
+      "all_24_betas_usable": true,
+      "tier_qc": [true, true, true],
+      "atlas_qc_notes": "",
+      "tiers": "data/sub-01/tiers.nii.gz",
+      "hemispheres": "data/sub-01/hemispheres.nii.gz",
+      "trials": "data/sub-01/trials.tsv",
+      "betas": "lss/sub-01/betas.nii.gz"
+    }
+  ]
+}

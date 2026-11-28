@@ -1,1 +1,103 @@
-# fmri-mvpa
+# Auditory fMRI searchlight MVPA
+
+**Early test version (v0.1.0-alpha.1)**
+
+Python implementation of Sections 18–24 of the attached preregistration draft 4.3.1. The input is one native functional run or one 24-volume trial-beta series per participant. The project includes trial-level LSS, observed decoding, and group inference. It starts downstream of MEMRI2/tedana preprocessing and anatomical registration.
+
+## Setup
+
+Use Python 3.11 or newer. From the project directory:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+Copy `lss.example.json` and `manifest.example.json` to study-specific configurations. Paths are relative to their respective JSON file, or can be absolute.
+
+## Try the synthetic example
+
+Run these commands from the repository root after installing the dependencies:
+
+```bash
+python examples/make_synthetic_data.py demo
+python lss.py demo/lss.json demo/betas
+python mvpa.py demo/manifest.json demo/results --phase inference
+```
+
+The example exercises the GLM, all five searchlight maps and exact spatial inference with three weighted schedules. It uses one synthetic participant and deliberately tiny masks. Expect five accuracy maps and four corrected p-value maps in `demo/results/toy/`. The group tests report insufficient eligible participants. Study prerequisites and thresholds are described below.
+
+## Inputs and execution
+
+### 1. Review anatomy and upstream QC
+
+Supply 3D native-functional-grid NIfTI masks with spatial units in mm. The categorical tier image must use 0 for excluded/background, 1 for core, 2 for belt and 3 for parabelt. A separate image on the same grid uses 1 for left and 2 for right at every labeled tier voxel. The intended bilateral definitions are core (Te1.0, Te1.1), lateral belt (Te1.2, Te2.1, Te2.2) and parabelt (Te3, STS1, TPJ). TeI is excluded. The researcher defines atlas release, tissue restrictions, probability thresholds, ties and transforms before preparing these images. Use `atlas_qc_notes` for uncertain or excluded voxels and registration findings. Check participant-level QC separately and enter the three tier-specific QC decisions in core/belt/parabelt order.
+
+```bash
+python mvpa.py manifest.json results/anatomy --phase anatomy
+```
+
+Anatomy mode reads the masks and reports tier and hemisphere coverage, voxel counts, physical volumes and neighborhood truncation without requiring beta images or trial labels. The provisional primary cutoffs are 17 voxels and 70% tier coverage. Voxel distances are computed directly in native affine coordinates, with a 4.8 mm inclusive radius and a 0.00001 mm tolerance for rounding. This gives 33 lattice voxels on an unmasked 2.4 mm isotropic grid. The implementation uses Nilearn for native beta masking and SciPy for neighborhood membership. The denominator for tier coverage is the number of assigned anatomical voxels.
+
+### 2. Estimate the 24 trial betas
+
+Prepare one tab-separated trial table in acquisition order with columns `onset` (seconds relative to the first retained BOLD volume), `duration`, `block` (integer), and `category`. The category spellings are `forest`, `underwater`, `office`, and `pink_noise`. Use six contiguous blocks, each with one of each class, 8-second on-periods, and 12 seconds between trial onsets. The same table defines the beta volume order. Confirm event alignment and any leading/trailing volumes using the acquisition records.
+
+For LSS, supply the unsmoothed native tedana-denoised 4D image, a binary native-grid GLM mask covering the intended tier union, and selected numeric nuisance columns from a confounds TSV with one row per BOLD frame. The script ignores category when constructing the target and pooled other-trial regressors. The example HRF and frame reference are provisional. Set the verified HRF (`glover` or `spm`), frame reference, nuisance columns and drift. The cosine option applies the draft's 0.008 Hz cutoff to previously unfiltered BOLD. The `constant_only` option requires documentation that the prior-filter handling is compatible with the regressors. The script does not reproduce a prior filter or filter the event/confound regressors to match it.
+
+`spike_volumes` adds one nuisance regressor per specified zero-based volume while keeping the 1-second time grid for AR(1). This is an implementation option for the open censoring decision. Finalize whether it matches the study's QC policy. Rank, nominal residual degrees of freedom, scaled design condition number and fitting warnings are saved for each trial. Optional minimum degrees of freedom and maximum condition number are configurable. Inspect beta quality and any warnings using criteria fixed before decoding.
+
+```bash
+python lss.py sub-01.lss.json lss/sub-01
+```
+
+Each Nilearn `FirstLevelModel` returns one target effect-size image. The script stacks the images into `betas.nii.gz` in event order and writes the design matrices and `design_qc.json`. If supplying externally generated beta maps, confirm the same category-blind estimation and ordering. [Nilearn first-level GLM documentation](https://nilearn.github.io/stable/glm/first_level_model.html)
+
+### 3. Decode and run inference
+
+Set `all_24_betas_usable` once the GLM QC is complete. The participant manifest may include excluded participants with failed QC flags and an `exclusion_reason`. Inputs for those participants are skipped. Malformed or inconsistent inputs with passing QC flags stop the run and identify the failed input.
+
+```bash
+python mvpa.py manifest.json results/observed --phase observed --jobs 4
+python mvpa.py manifest.json results/primary --phase inference --jobs 4
+```
+
+Use observed mode for development and pipeline validation. Fix the remaining protocol decisions before inspecting study decoding or interpreting confirmatory results. Inference mode requires documented QC, finalized anatomical thresholds, and an explicit randomization configuration. Finalize the primary anatomical thresholds using decoding-blind QC. The code accepts three ways to provide a verified assignment law:
+
+| `randomization.mode` | Required details |
+| --- | --- |
+| `independent_uniform_within_block` | Use only if the original assignment was uniform across all 24 orders and independent across blocks and participants. Generates 10,000 joint draws with PCG64 and seed 2026. |
+| `exact_joint` | Provide `schedules`, an array of objects each containing `probability` and `labels`. Each labels object maps participant IDs to 24 category strings in acquisition order. Probabilities must be positive and sum to one. Include the observed schedule. Masses are combined if distinct schedules coincide after QC exclusions. |
+| `external_monte_carlo` | Provide `draws` as a path to an NPZ file containing `participant_ids` (Unicode strings) and `assignments` (a 10,000 × participants × 24 integer array). Codes 0–3 follow the category order above. Document the generator and version in `generator`, set `seed` to 2026, and use IID draws with replacement from the original joint assignment law. The code validates shape and complete blocks. The generating workflow supplies the design constraints and any dependence. |
+
+Set `assignment_verified` to true only after documenting the actual assignment process, sharp null, and why the experiment permits the reassignment. `documentation` stores that rationale. If the reassignment tests are unavailable and that determination is documented, select `mode: "unavailable"` to compute H2A with the fixed five-test Holm family and leave H1 and H2 unavailable. Monte Carlo duplicates, including matches to the observed schedule, retain their weights and use `(1 + exceedances) / (1 + draws)`. Exact enumeration uses probability mass in the upper tail.
+
+### 4. Run the sensitivity variants
+
+Use separate outputs with `--variant cross-tier` (features can come from the combined, registration-QC-passing auditory mask) and `--variant strict` (within-tier features, at least 25 voxels and 80% coverage). Choose `--phase anatomy` first to assess feasibility and `observed` or `inference` for the corresponding sensitivity results. The conservative rule excluding anatomically failed tiers from cross-tier features should be reviewed along with the final QC policy.
+
+## Statistical implementation and outputs
+
+| Outcome | Computation and output |
+| --- | --- |
+| RQ1 | One native NIfTI map of four-class balanced accuracy from 24 pooled outer-fold predictions. Six outer held-out blocks and five inner held-out blocks per outer fold. Scaling and L2 logistic fits are training-only. The inner score averages balanced accuracy over all five valid splits and takes the smaller C on ties. |
+| RQ2 | Four OvR native NIfTI maps from the same folds and grid. Training class weights are balanced. Observed predictions, trial labels, selected C and voxel coordinates are in `heldout.npz`. Fold diagnostics include confusion matrices, prediction frequencies, balanced accuracy, sensitivity and specificity per tier and task. |
+| H1 | Regional means over unthresholded usable centers. Each draw recomputes regional means for fixed, anatomically eligible participant sets and then takes participant means. An unresolved participant-region mean makes that tier test unavailable. |
+| H2 | Separate joint maximum-statistic reference for each participant across usable centers and all four OvR classes under the same assignment. A failed center is missing and other class-specific centers can still contribute. An unresolved draw-level maximum suppresses spatial inference for that participant. Corrected NIfTI maps and tier summaries report the results and use all eligible centers as the percentage denominator. Group descriptive proportions require at least 15 participants with two eligible tiers and resolved presence status for that category. A wholly unscored category-tier pair makes a participant's status unresolved when it could change the two-tier criterion. |
+| H2A | Common usable centers across all four classes within each participant/tier. Pink minus the three-class natural mean in core and the reverse in parabelt. One-sided one-sample t-tests, a two-sided 95% interval, contrast SD and sensitivity diagnostics for skew or influential participants. A constant contrast sample has an undefined t-test. |
+| Multiplicity | One Holm correction over the three H1 and two H2A p-values. Unavailable tests contribute 1 to the adjustment and retain a missing reported p-value. H1 requires at least one significant tier. Full H2A support requires both significant contrasts. Group confirmatory tests require 15 eligible participants. |
+
+If a fit fails to converge or has nonfinite coefficients, one retry uses 5,000 iterations. An inner C must finish all five splits and an unresolved outer fit leaves the center score missing. Cached null fits reuse only predictions from identical training data, training labels and hyperparameters within a center. The center summaries show fit and coverage counts. Unavailable NIfTI values are stored as NaN. `group.json` summarizes inference and tier retention. `run.json` records configurations, input hashes and versions. A `COMPLETE` file marks a finished run.
+
+The full 10,000-draw searchlight is computationally intensive even with caching. Measure throughput on observed inputs and arrange compute before full inference. `--jobs` parallelizes participants. For cluster jobs, prepare once using the identical phase, variant and manifest across workers:
+
+```bash
+python mvpa.py manifest.json results/primary --phase inference --prepare
+python mvpa.py manifest.json results/primary --phase inference --participant sub-01
+python mvpa.py manifest.json results/primary --phase inference --summarize
+```
+
+Run one worker per scheduled participant, or use `--resume --jobs 4` to process outstanding participants and summarize. A completed participant is published as an atomic directory and reused. Restarting during a participant begins that participant again. Use separate output directories for separate runs or settings.
+
+The single-run design tests held-out blocks within that run. Before confirmatory use, verify the timing, preprocessing and motion/denoising/registration QC, atlas construction, censor handling, GLM thresholds and actual stimulus-assignment process. These study-specific decisions cannot be inferred from the draft alone.
