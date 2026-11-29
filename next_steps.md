@@ -47,8 +47,17 @@ The readiness milestones are a synthetic-tested **beta** before release, a **com
 - [ ] **E3. Validate production execution and reconcile discrepancies.** Check workload, storage, resume behavior and expected outputs for the prespecified analysis and sensitivity variants. Apply the preregistered contingencies to any mismatch. Record any additional correction or method deviation with its timing, reason and effect on interpretation. **Complete when** the workflow is verified on the released inputs, or blocked outputs and their consequences are explicitly documented.
 - [ ] **E4. Identify the first final code version.** Reproduce the release checks from a clean checkout. Record the exact final commit or tag, dependency and configuration versions, and verification record. Link the release to the frozen preregistration and any separately documented deviations. **Complete when** the released code and its relationship to the preregistered methods can be verified from the recorded references.
 
+## Draft revisions and version history
+
+When a tracker task meets its completion criterion, update the latest preregistration rough draft and save a new numbered version, keeping the previous version available. Use the task ID to connect the completed step, the new draft and its version entry. If a step affects only code or verification, record its completion in the draft's version history and leave the methods text as written.
+
+1. Locate the sections affected by the decision and any related references elsewhere in the draft. Edit only the passages needed to incorporate the decision and keep the document consistent. Check terminology, definitions, thresholds, eligibility rules, methods, and cross-references wherever the new information affects them.
+2. Give each detail one primary location. Keep any summary needed in another section brief and refer back to the full specification. Preserve existing wording and formatting outside the edits needed for accuracy or consistency.
+3. Add one dated version-history entry for each completed task. Record the new draft version, task ID, every substantive change by section, the reason or evidence for each change, and the matching code or configuration reference when applicable.
+4. After the preregistration is frozen, preserve the registered copy. Save later updates as separately dated versions and record any amendment or deviation and when it occurred relative to data access.
+
 ## Maintaining this tracker
 
-- Check off tasks when their completion criteria are met. Add a short evidence note with a date and a link or reference to the relevant decision, draft, test or commit. Keep participant-level records in the approved study location.
+- Check off a task after saving its updated draft and adding its version entry. Record the completion date, supporting evidence and draft version next to the task. Keep participant-level records in the approved study location.
 - If a task is blocked, write down the missing input or decision. Reopen affected tasks if a decision changes, and record why.
 - At the start of project work, use the earliest actionable open task to set the next goal. Update `Start here` and the current milestone as work is verified.
