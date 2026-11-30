@@ -32,6 +32,13 @@ GRID = (1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1.0, 10.0)
 TESTS = ("H1_core", "H1_belt", "H1_parabelt", "H2A_core", "H2A_parabelt")
 ALPHA, MIN_N, SEED, DRAWS = 0.05, 15, 2026, 10_000
 RADIUS_MM, NOMINAL_SIZE = 4.8, 33
+H1_MODES = ("unselected", "valid_draws", "fixed_centers")
+FIT_COLUMNS = (
+    "attempts", "failed_attempts", "invalid_fit", "missing_required_classes",
+    "convergence_warning", "perfect_training_prediction_on_failed_fit",
+    "constant_feature_on_failed_fit", "all_features_constant_on_failed_fit",
+    "nonfinite_coefficients", "numerical_error",
+)
 PERMUTATIONS = np.array(list(itertools.permutations(range(4))), dtype=np.int8)
 BLOCKS = np.repeat(np.arange(6), 4)
 FOLDS = [
@@ -155,6 +162,11 @@ def load_participant(spec, base, minimum, coverage, cross_tier, anatomy_only):
 
 
 def predict(x, labels, training, testing, c, binary, fits):
+    x_train, y_train = x[training], labels[training]
+    if np.unique(y_train).size != (2 if binary else 4):
+        fits[2] += 1
+        fits[3] += 1
+        return None
     for limit in (1000, 5000):
         fits[0] += 1
         estimator = make_pipeline(
@@ -165,14 +177,22 @@ def predict(x, labels, training, testing, c, binary, fits):
         try:
             with warnings.catch_warnings(record=True) as caught:
                 warnings.simplefilter("always", ConvergenceWarning)
-                estimator.fit(x[training], labels[training])
+                estimator.fit(x_train, y_train)
                 coefficients = estimator[-1]
                 converged = not any(issubclass(w.category, ConvergenceWarning) for w in caught)
                 finite = np.isfinite(coefficients.coef_).all() and np.isfinite(coefficients.intercept_).all()
                 if converged and finite:
                     return estimator.predict(x[testing])
+                fits[4] += not converged
+                fits[8] += not finite
+                if finite:
+                    # Perfect training classification is a separation clue.
+                    fits[5] += bool(np.all(estimator.predict(x_train) == y_train))
         except (FloatingPointError, np.linalg.LinAlgError):
-            pass
+            fits[9] += 1
+        constant = np.all(x_train == x_train[0], axis=0)
+        fits[6] += bool(constant.any())
+        fits[7] += bool(constant.all())
         fits[1] += 1
     fits[2] += 1
     return None
@@ -194,7 +214,7 @@ def cached_predictor(x, binary):
         labels[index] = np.frombuffer(label_bytes, dtype=np.int8)
         return predict(x, labels, index, np.arange(24), c, binary, counts)
 
-    counts = np.zeros(3, dtype=np.int64)
+    counts = np.zeros(len(FIT_COLUMNS), dtype=np.int64)
 
     def cached(labels, train, test, c):
         predictions = fit(tuple(train), labels[train].astype(np.int8).tobytes(), c)
@@ -255,8 +275,8 @@ def subject(spec, base, root, config, observed, null_labels, weights):
     selected = np.flatnonzero(valid)
     size = len(null_labels)
     observed_scores = np.full((5, len(tiers)), np.nan)
-    observed_fits = np.zeros((5, 3), dtype=np.int64)
-    null_fits = np.zeros((5, 3), dtype=np.int64)
+    observed_fits = np.zeros((len(TASKS), len(FIT_COLUMNS)), dtype=np.int64)
+    null_fits = np.zeros((len(TASKS), len(FIT_COLUMNS)), dtype=np.int64)
     null_sums = np.zeros((size, 3))
     null_counts = np.zeros((size, 3), dtype=int)
     null_max = np.full(size, -np.inf)
@@ -304,6 +324,10 @@ def subject(spec, base, root, config, observed, null_labels, weights):
                     null_spatial_counts[finite, task - 1] += 1
     null_means = np.full_like(null_sums, np.nan)
     np.divide(null_sums, null_counts, out=null_means, where=null_counts > 0)
+    incomplete_spatial = np.any(null_spatial_counts < len(selected), axis=1)
+    if len(selected):
+        # The ceiling is a bound on the joint null maximum, not a voxel score.
+        null_max[incomplete_spatial] = 1.0
     spatial_status = "no_valid_tiers"
     if len(selected) and not size:
         spatial_status = "randomization_not_run"
@@ -332,6 +356,7 @@ def subject(spec, base, root, config, observed, null_labels, weights):
         contrast = float(means[3] - means[:3].mean()) if means is not None else None
         regions.append({
             "tier": TIERS[tier], "eligible": qc["regions"][tier]["eligible"],
+            "eligible_centers": int(members.sum()),
             "four_class_mean": float(four.mean()) if four.size else None,
             "four_class_centers": int(four.size),
             "null_draws_without_four_class_mean": int((null_counts[:, tier] == 0).sum()) if members.any() else None,
@@ -375,10 +400,21 @@ def subject(spec, base, root, config, observed, null_labels, weights):
                         predictions=observed_predictions, selected_c=choices)
     np.savez_compressed(folder / "null_summaries.npz", four_class_means=null_means,
                         four_class_center_counts=null_counts, spatial_max=null_max,
-                        spatial_center_counts=null_spatial_counts)
+                        spatial_center_counts=null_spatial_counts, spatial_ceiling_applied=incomplete_spatial)
+    fold_summary = []
+    for tier in TIERS:
+        for task in TASKS:
+            rows = [r for r in diagnostic_rows if r["tier"] == tier and r["task"] == task]
+            fold_summary.append({
+                "tier": tier, "task": task,
+                **{metric: describe([r[metric] for r in rows if r[metric] is not None])
+                   for metric in ("balanced_accuracy", "sensitivity", "specificity")},
+            })
     dump(folder / "fold_diagnostics.json", diagnostic_rows)
+    dump(folder / "fold_summary.json", fold_summary)
     result = {"id": spec["id"], "regions": regions, "spatial_status": spatial_status,
-              "fits": {"columns": ["attempts", "failed_attempts", "invalid_after_retry"],
+              "spatial_draws_with_ceiling": int(incomplete_spatial.sum()),
+              "fits": {"columns": FIT_COLUMNS,
                        "observed": dict(zip(TASKS, observed_fits.tolist())),
                        "distinct_null_fits": dict(zip(TASKS, null_fits.tolist()))}}
     dump(folder / "results.json", result)
@@ -437,7 +473,19 @@ def holm(raw):
     return [float(padj) if value is not None else None for value, padj in zip(raw, adjusted)]
 
 
-def group_summary(results, weights, inference, randomized):
+def describe(values):
+    x = np.asarray(values, dtype=float)
+    return {
+        "n": int(x.size),
+        "mean": float(x.mean()) if x.size else None,
+        "sd": float(x.std(ddof=1)) if x.size > 1 else None,
+        "median": float(np.median(x)) if x.size else None,
+        "min": float(x.min()) if x.size else None,
+        "max": float(x.max()) if x.size else None,
+    }
+
+
+def group_summary(results, weights, inference, randomized, h1_mode="unselected", null_counts=None):
     records = [result for result, _ in results]
     tests = []
     for tier in range(3):
@@ -446,19 +494,45 @@ def group_summary(results, weights, inference, randomized):
         resolved = all(value is not None for value in observed)
         mean = float(np.mean(observed)) if eligible and resolved else None
         item = {"test": TESTS[tier], "n": len(eligible), "ids": [records[i]["id"] for i in eligible],
-                "mean": mean, "p": None, "status": "observed_only"}
+                "mean": mean, "p": None, "status": "observed_only",
+                "observed_descriptive": describe([x for x in observed if x is not None])}
         if len(eligible) < MIN_N:
             item["status"] = "insufficient_eligible_participants"
         elif not resolved:
             item["status"] = "unresolved_observed_regional_mean"
         elif inference and not randomized:
             item["status"] = "assignment_inference_unavailable"
+        elif randomized and h1_mode == "unselected":
+            item["status"] = "h1_mode_unselected"
         elif randomized:
             null = np.stack([results[i][1][:, tier] for i in eligible])
-            if np.isfinite(null).all():
-                item.update(p=mc_or_exact(mean, null.mean(axis=0), weights), status="available")
+            complete = np.isfinite(null).all(axis=0)
+            item.update(total_draws=int(complete.size), valid_draws=int(complete.sum()),
+                        discarded_draws=0)
+            if h1_mode == "fixed_centers":
+                expected = np.array([records[i]["regions"][tier]["eligible_centers"] for i in eligible])
+                observed_counts = np.array([records[i]["regions"][tier]["four_class_centers"] for i in eligible])
+                fixed_counts = np.stack([null_counts[i][:, tier] for i in eligible])
+                if np.array_equal(observed_counts, expected) and complete.all() and (
+                    fixed_counts == expected[:, None]
+                ).all():
+                    item.update(p=mc_or_exact(mean, null.mean(axis=0), weights), status="available")
+                else:
+                    item["status"] = "unresolved_fixed_center_set"
+            elif complete.any():
+                retained_weights = None
+                if weights is not None:
+                    retained_weights = weights[complete]
+                    item["retained_assignment_mass"] = float(retained_weights.sum())
+                    retained_weights = retained_weights / retained_weights.sum()
+                item["discarded_draws"] = int((~complete).sum())
+                tail = mc_or_exact(mean, null[:, complete].mean(axis=0), retained_weights)
+                if complete.all():
+                    item.update(p=tail, status="available")
+                else:
+                    item.update(conditional_p=tail, status="conditional_valid_draws")
             else:
-                item["status"] = "unresolved_null_regional_mean"
+                item.update(status="unresolved_null_regional_mean", discarded_draws=int(complete.size))
         tests.append(item)
     for j, (tier, direction) in enumerate(((0, 1), (2, -1)), 3):
         anatomical = [r for r in records if r["regions"][tier]["eligible"]]
@@ -469,7 +543,8 @@ def group_summary(results, weights, inference, randomized):
                 "ids": [r["id"] for r in usable],
                 "undefined_contrast_ids": [r["id"] for r in anatomical if r not in usable],
                 "mean": float(x.mean()) if n else None, "sd": None, "ci95": None,
-                "p": None, "status": "insufficient_eligible_participants"}
+                "p": None, "status": "insufficient_eligible_participants",
+                "descriptive": describe(x)}
         if n > 1:
             sd = float(x.std(ddof=1))
             se = sd / np.sqrt(n)
@@ -484,9 +559,12 @@ def group_summary(results, weights, inference, randomized):
                 elif not inference:
                     item["status"] = "observed_only"
                 else:
-                    item.update(p=float(stats.t.sf(x.mean() / se, n - 1)), status="available")
+                    t = float(x.mean() / se)
+                    item.update(t=t, df=n - 1, cohen_dz=float(x.mean() / sd),
+                                p=float(stats.t.sf(t, n - 1)), status="available")
         tests.append(item)
-    adjusted = holm([item["p"] for item in tests])
+    # A tail conditional on fit success is a diagnostic pending validation.
+    adjusted = holm([item["p"] if item["status"] == "available" else None for item in tests])
     for item, value in zip(tests, adjusted):
         item["holm_p"] = value
     h2 = {}
@@ -498,21 +576,28 @@ def group_summary(results, weights, inference, randomized):
             if record["spatial_status"] != "available":
                 unresolved.append(record["id"])
                 continue
-            hits = sum(r["spatial_significant_centers"][category] > 0 for r in regions)
-            missing_tiers = sum(r["ovr_valid_centers"][category] == 0 for r in regions)
-            if hits >= 2:
+            hit_tiers = [r for r in regions if r["spatial_significant_centers"][category] > 0]
+            possible_tiers = sum(
+                r["spatial_significant_centers"][category] > 0 or
+                r["ovr_valid_centers"][category] < r["eligible_centers"]
+                for r in regions
+            )
+            if len(hit_tiers) >= 2:
                 met += 1
-            elif hits + missing_tiers >= 2:
+            elif possible_tiers >= 2:
                 unresolved.append(record["id"])
-        proportion = met / len(eligible) if len(eligible) >= MIN_N and not unresolved else None
-        h2[category] = {"eligible_n": len(eligible), "resolved_n": len(eligible) - len(unresolved),
-                        "known_meeting_criterion_n": met, "proportion": proportion,
-                        "unresolved_ids": unresolved}
+        n = len(eligible)
+        non_successes = n - met - len(unresolved)
+        bounds = [met / n, (met + len(unresolved)) / n] if n else None
+        h2[category] = {"eligible_n": n, "resolved_n": n - len(unresolved),
+                        "known_meeting_criterion_n": met, "known_non_success_n": non_successes,
+                        "unresolved_n": len(unresolved), "proportion_bounds": bounds,
+                        "unresolved_ids": unresolved, "minimum_n_met": n >= MIN_N}
     h1 = True if any(p is not None and p <= ALPHA for p in adjusted[:3]) else (
         False if all(p is not None for p in adjusted[:3]) else None
     )
     h2a = all(p <= ALPHA for p in adjusted[3:]) if all(p is not None for p in adjusted[3:]) else None
-    return {"tests": tests, "H2_spatial_presence": h2,
+    return {"tests": tests, "h1_mode": h1_mode, "H2_spatial_presence": h2,
             "H1_supported": h1, "H2A_fully_supported": h2a,
             "retained_by_tier": {name: sum(r["regions"][tier]["eligible"] for r in records)
                                  for tier, name in enumerate(TIERS)}}
@@ -537,7 +622,8 @@ def collect_subject(root, sid):
     record = json.loads((folder / "results.json").read_text())
     with np.load(folder / "null_summaries.npz", allow_pickle=False) as archive:
         null_means = archive["four_class_means"]
-    return record, null_means
+        null_counts = archive["four_class_center_counts"]
+    return record, null_means, null_counts
 
 
 def main():
@@ -581,6 +667,9 @@ def main():
     draws, weights = assignments_for(manifest["randomization"], ids, labels, base) if inference else (
         np.empty((0, len(passed), 24), dtype=np.int8), None
     )
+    h1_mode = manifest.get("h1_mode", "unselected")
+    if h1_mode not in H1_MODES:
+        raise ValueError(f"h1_mode must be one of {H1_MODES}")
     settings = manifest.get("anatomy", {})
     minimum, coverage = ((25, 0.8) if args.variant == "strict" else
                          (settings.get("minimum_voxels", 17), settings.get("minimum_coverage", 0.70)))
@@ -600,6 +689,7 @@ def main():
         assignment_spec.get("mode") == "external_monte_carlo") else None
     metadata = {
         "phase": args.phase, "variant": args.variant, "anatomy": setup, "radius_mm": RADIUS_MM,
+        "h1_mode": h1_mode,
         "minimum_n": MIN_N, "family_alpha": ALPHA, "c_grid": list(GRID), "participant_ids": ids,
         "exclusions": exclusions, "input_manifest": manifest,
         "input_sha256": {spec["id"]: {key: digest(file_at(base, spec[key])) for key in source_keys}
@@ -638,7 +728,10 @@ def main():
     if not anatomy_only:
         results = [collect_subject(args.output, sid) for sid in ids]
         pending = args.output / ".group.tmp"
-        dump(pending, group_summary(results, weights, inference, bool(len(draws))))
+        dump(pending, group_summary(
+            [(record, means) for record, means, _ in results], weights, inference, bool(len(draws)),
+            h1_mode=h1_mode, null_counts=[counts for _, _, counts in results]
+        ))
         pending.replace(args.output / "group.json")
     (args.output / "COMPLETE").touch()
 

@@ -79,12 +79,18 @@ Use separate outputs with `--variant cross-tier` (features can come from the com
 
 ## Statistical implementation and outputs
 
+For the B6 changes, see the [inference and reporting notes](docs/b6_follow_up.md).
+Set `h1_mode` in the manifest to `valid_draws` or `fixed_centers` to compare
+the two H1 modes. The default `unselected` leaves H1 inference unavailable
+until the mode is chosen. When the valid-draw mode discards any draws,
+the conditional p-value is reported separately from confirmatory Holm results.
+
 | Outcome | Computation and output |
 | --- | --- |
 | RQ1 | One native NIfTI map of four-class balanced accuracy from 24 pooled outer-fold predictions. Six outer held-out blocks and five inner held-out blocks per outer fold. Scaling and L2 logistic fits are training-only. The inner score averages balanced accuracy over all five valid splits and takes the smaller C on ties. |
 | RQ2 | Four OvR native NIfTI maps from the same folds and grid. Training class weights are balanced. Observed predictions, trial labels, selected C and voxel coordinates are in `heldout.npz`. Fold diagnostics include confusion matrices, prediction frequencies, balanced accuracy, sensitivity and specificity per tier and task. |
 | H1 | Regional means over unthresholded usable centers. Each draw recomputes regional means for fixed, anatomically eligible participant sets and then takes participant means. An unresolved participant-region mean makes that tier test unavailable. |
-| H2 | Separate joint maximum-statistic reference for each participant across usable centers and all four OvR classes under the same assignment. A failed center is missing and other class-specific centers can still contribute. An unresolved draw-level maximum suppresses spatial inference for that participant. Corrected NIfTI maps and tier summaries report the results and use all eligible centers as the percentage denominator. Group descriptive proportions require at least 15 participants with two eligible tiers and resolved presence status for that category. A wholly unscored category-tier pair makes a participant's status unresolved when it could change the two-tier criterion. |
+| H2 | Separate joint maximum-statistic reference for each participant across usable centers and all four OvR classes under the same assignment. A failed center is missing and other class-specific centers can still contribute. An incomplete null draw uses 1.0 as the upper bound on its joint maximum and retains its original weight. Corrected NIfTI maps and tier summaries report the results and use all eligible centers as the percentage denominator. Group presence reports exact counts and bounds against the full eligible denominator with a flag for the 15-participant minimum. Missing observed scores can make presence unresolved. |
 | H2A | Common usable centers across all four classes within each participant/tier. Pink minus the three-class natural mean in core and the reverse in parabelt. One-sided one-sample t-tests, a two-sided 95% interval, contrast SD and sensitivity diagnostics for skew or influential participants. A constant contrast sample has an undefined t-test. |
 | Multiplicity | One Holm correction over the three H1 and two H2A p-values. Unavailable tests contribute 1 to the adjustment and retain a missing reported p-value. H1 requires at least one significant tier. Full H2A support requires both significant contrasts. Group confirmatory tests require 15 eligible participants. |
 

@@ -1,5 +1,7 @@
 # B6 audit of inference and reporting
 
+This is the baseline audit. See the [implementation follow-up](b6_follow_up.md) for subsequent decisions and updated tests.
+
 **Review status:** Awaiting the project owner's final check. B6 is open.  
 **Audit date:** 2026-11-30  
 **Preregistration baseline:** `Peregistration rough draft 4.3.1.docx`, read directly from the supplied Word file. The checklist below uses §§18–24, with §§4 and 9 consulted for the H2 minimum and assignment requirements. The draft SHA-256 is `092c832e092b57874c6a664be84dd836cfc98c53ca564af4711bfe83a476b816`.  
