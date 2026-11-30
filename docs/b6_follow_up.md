@@ -1,6 +1,6 @@
 # B6 implementation follow-up
 
-**Status** Awaiting final review. The choice of primary H1 mode is tracked as B6a.  
+**Status** Review accepted. The updates are recorded in [preregistration draft 4.3.2](https://chatgpt.com/library?file_id=libfile_c3071037fd4c8191a7a3973d970d968b&account_id=personal). The choice of primary H1 mode is tracked as B6a.  
 **Baseline** Preregistration draft 4.3.1 and the [original B6 audit](b6_audit.md).  
 **Date** 2026-11-30
 
@@ -26,7 +26,7 @@ Run from the repository root with `python -m unittest discover -s tests -p test_
 | T10, T15 | A partially failed or wholly failed draw uses the 1.0 upper bound. Missing training classes, convergence warning, perfect training prediction and constant-column flags are observable. An otherwise successful all-constant fit stays usable. |
 | T11 | Allowing only registration-passed tiers in the cross-tier variant excludes a failed neighboring tier's features. |
 
-## Draft changes to carry forward after review
+## Draft 4.3.2 changes
 
 - **§18** Specify H2 known success, known non-success and unresolved counts and bounds against the full eligible denominator. Keep the tier percentage denominator and common-center definition.
 - **§19** State how required classes, convergence and constant features are checked. Describe the H2 draw ceiling and reported diagnostics. Specify fold dispersion, H2A test reporting and constant-contrast handling.
@@ -34,4 +34,4 @@ Run from the repository root with `python -m unittest discover -s tests -p test_
 - **§23** Refer back to the H2 bounds and null-draw rule where missing fits are discussed.
 - **§24** Specify that cross-tier feature voxels must come from registration-QC-passing tiers. In §19 attribute image masking to Nilearn and native-affine neighborhoods to SciPy.
 
-Save these decisions in the next numbered draft with the dated B6 version entry after final review. The comparative H1 test, final protocol decisions and full production workload remain separate milestones.
+Draft 4.3.2 records these decisions in its dated B6 version entry. The comparative H1 test, final protocol decisions and full production workload remain separate milestones.
