@@ -21,6 +21,7 @@ from scipy import stats
 from scipy.spatial import cKDTree
 from sklearn.exceptions import ConvergenceWarning
 from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import LeaveOneGroupOut
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from threadpoolctl import threadpool_limits
@@ -41,12 +42,19 @@ FIT_COLUMNS = (
 )
 PERMUTATIONS = np.array(list(itertools.permutations(range(4))), dtype=np.int8)
 BLOCKS = np.repeat(np.arange(6), 4)
-FOLDS = [
-    (np.flatnonzero(BLOCKS != b), np.flatnonzero(BLOCKS == b),
-     [(np.flatnonzero((BLOCKS != b) & (BLOCKS != inner)),
-       np.flatnonzero(BLOCKS == inner)) for inner in range(6) if inner != b])
-    for b in range(6)
-]
+
+
+def nested_block_folds(blocks):
+    splitter = LeaveOneGroupOut()
+    for train, test in splitter.split(blocks, groups=blocks):
+        train_blocks = blocks[train]
+        # Map inner-fold indices back to the original trial positions.
+        inner = [(train[fit], train[validate])
+                 for fit, validate in splitter.split(train_blocks, groups=train_blocks)]
+        yield train, test, inner
+
+
+FOLDS = tuple(nested_block_folds(BLOCKS))
 
 
 def dump(path, value):
@@ -546,11 +554,12 @@ def group_summary(results, weights, inference, randomized, h1_mode="unselected",
                 "p": None, "status": "insufficient_eligible_participants",
                 "descriptive": describe(x)}
         if n > 1:
+            mean = item["mean"]
             sd = float(x.std(ddof=1))
             se = sd / np.sqrt(n)
-            margin = float(stats.t.ppf(0.975, n - 1) * se)
+            ci = stats.t.interval(0.95, n - 1, loc=mean, scale=se) if se > 0 else (mean, mean)
             loo = (x.sum() - x) / (n - 1)
-            item.update(sd=sd, ci95=[float(x.mean() - margin), float(x.mean() + margin)],
+            item.update(sd=sd, ci95=list(map(float, ci)),
                         leave_one_out_mean_range=[float(loo.min()), float(loo.max())],
                         skewness=float(stats.skew(x, bias=False)) if n > 2 and np.ptp(x) > 1e-12 else None)
             if n >= MIN_N:
@@ -559,9 +568,9 @@ def group_summary(results, weights, inference, randomized, h1_mode="unselected",
                 elif not inference:
                     item["status"] = "observed_only"
                 else:
-                    t = float(x.mean() / se)
-                    item.update(t=t, df=n - 1, cohen_dz=float(x.mean() / sd),
-                                p=float(stats.t.sf(t, n - 1)), status="available")
+                    test = stats.ttest_1samp(x, popmean=0, alternative="greater")
+                    item.update(t=float(test.statistic), df=int(test.df), cohen_dz=mean / sd,
+                                p=float(test.pvalue), status="available")
         tests.append(item)
     # A tail conditional on fit success is a diagnostic pending validation.
     adjusted = holm([item["p"] if item["status"] == "available" else None for item in tests])
