@@ -12,6 +12,10 @@ function output = run_mvpa_server(varargin)
     if isempty(varargin)
         error('fmri:MissingStage', 'Specify atlas, lss, anatomy, observed, inference or freeview.');
     end
+    labPath = '/home/jpoppenk/Documents/MATLAB/';
+    if isfolder(labPath)
+        addpath(labPath);
+    end
     launcher = fullfile(fileparts(mfilename('fullpath')), 'server_pipeline.sh');
     quotedArgs = cellfun(@shell_quote, [{launcher}, varargin], 'UniformOutput', false);
     command = ['bash ' strjoin(quotedArgs, ' ') ' 2>&1'];
