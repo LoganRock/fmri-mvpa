@@ -67,7 +67,7 @@ python mvpa.py manifest.json results/observed --phase observed --jobs 4
 python mvpa.py manifest.json results/primary --phase inference --jobs 4
 ```
 
-Use observed mode for development and pipeline validation. Fix the remaining protocol decisions before inspecting study decoding or interpreting confirmatory results. Inference mode requires documented QC, finalized anatomical thresholds, and an explicit randomization configuration. Finalize the primary anatomical thresholds using decoding-blind QC. The code accepts three ways to provide a verified assignment law:
+Use observed mode for development and pipeline validation. Fix the remaining protocol decisions before inspecting study decoding or interpreting confirmatory results. Inference mode requires documented QC, finalized anatomical thresholds, and an explicit randomization configuration. Finalize the primary anatomical thresholds using decoding-blind QC. The reported design uses unrestricted category ordering within each block, preserving one trial per class. The template selects the candidate uniform-independent mode and leaves assignment verification off until the original probabilities and dependencies are confirmed. The code accepts three ways to provide a verified assignment law:
 
 | `randomization.mode` | Required details |
 | --- | --- |

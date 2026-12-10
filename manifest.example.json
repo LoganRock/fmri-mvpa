@@ -9,7 +9,7 @@
   "randomization": {
     "mode": "independent_uniform_within_block",
     "assignment_verified": false,
-    "documentation": ""
+    "documentation": "Order was randomized without additional within-block constraints. Verify equal probabilities and independence across blocks and participants before enabling this mode."
   },
   "participants": [
     {
