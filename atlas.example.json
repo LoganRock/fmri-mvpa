@@ -1,0 +1,32 @@
+{
+  "atlas_release": "Jülich-Brain v3.0",
+  "template_space": "REPLACE_WITH_EXACT_MATCHING_MNI_TEMPLATE",
+  "atlas_template": "atlas/matching_T1_template.nii.gz",
+  "fnirt_config": "atlas/matching_fnirt.cnf",
+  "native_t1": "inputs/sub-01/T1w.mgz",
+  "native_bold": "inputs/sub-01/tedana_bold.nii.gz",
+  "bold_reference": "inputs/sub-01/bold_reference.nii.gz",
+  "gray_matter": "inputs/sub-01/cortical_gray_binary.mgz",
+  "gray_matter_labels": null,
+  "probability_scale": null,
+  "probability_threshold": null,
+  "tie_tolerance": null,
+  "parcels": {
+    "left:Te1.0": "atlas/left_Te1.0.nii.gz",
+    "right:Te1.0": "atlas/right_Te1.0.nii.gz",
+    "left:Te1.1": "atlas/left_Te1.1.nii.gz",
+    "right:Te1.1": "atlas/right_Te1.1.nii.gz",
+    "left:Te1.2": "atlas/left_Te1.2.nii.gz",
+    "right:Te1.2": "atlas/right_Te1.2.nii.gz",
+    "left:Te2.1": "atlas/left_Te2.1.nii.gz",
+    "right:Te2.1": "atlas/right_Te2.1.nii.gz",
+    "left:Te2.2": "atlas/left_Te2.2.nii.gz",
+    "right:Te2.2": "atlas/right_Te2.2.nii.gz",
+    "left:Te3": "atlas/left_Te3.nii.gz",
+    "right:Te3": "atlas/right_Te3.nii.gz",
+    "left:STS1": "atlas/left_STS1.nii.gz",
+    "right:STS1": "atlas/right_STS1.nii.gz",
+    "left:TPJ": "atlas/left_TPJ.nii.gz",
+    "right:TPJ": "atlas/right_TPJ.nii.gz"
+  }
+}

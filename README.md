@@ -2,7 +2,7 @@
 
 **Early test version (v0.1.0-alpha.1)**
 
-Python implementation of Sections 18–24 of the attached preregistration draft 4.3.1. The input is one native functional run or one 24-volume trial-beta series per participant. The project includes trial-level LSS, observed decoding, and group inference. It starts downstream of MEMRI2/tedana preprocessing. The project will receive the Jülich atlas and generate participant-specific atlas-to-native-BOLD transforms and ROI masks. The current alpha requires the resulting masks as inputs.
+Python implementation of Sections 18–24 of the attached preregistration draft 4.3.1. The input is one native functional run or one 24-volume trial-beta series per participant. The project includes trial-level LSS, observed decoding, and group inference. It starts downstream of MEMRI2/tedana preprocessing. The project will receive the Jülich atlas and generate participant-specific atlas-to-native-BOLD transforms and ROI masks. The server atlas stage generates those masks for the alpha analysis.
 
 ## Setup
 
@@ -15,6 +15,10 @@ python -m pip install -r requirements.txt
 ```
 
 Copy `lss.example.json` and `manifest.example.json` to study-specific configurations. Paths are relative to their respective JSON file, or can be absolute.
+
+## Linux server and MATLAB
+
+Use the [server pipeline guide](docs/server_pipeline.md) for FreeSurfer/FSL atlas registration, Freeview QC, and running the existing analysis stages from LXTerminal or MATLAB.
 
 ## Try the synthetic example
 
@@ -32,7 +36,7 @@ The example exercises the GLM, all five searchlight maps and exact spatial infer
 
 ### 1. Review anatomy and upstream QC
 
-The planned atlas stage will register the supplied Jülich atlas to each participant’s native BOLD grid, verify registration, and produce 3D NIfTI masks with spatial units in mm. Until that stage is implemented, supply the masks to the current alpha. The categorical tier image must use 0 for excluded/background, 1 for core, 2 for belt and 3 for parabelt. A separate image on the same grid uses 1 for left and 2 for right at every labeled tier voxel. The intended bilateral definitions are core (Te1.0, Te1.1), lateral belt (Te1.2, Te2.1, Te2.2) and parabelt (Te3, STS1, TPJ). TeI is excluded. The researcher defines atlas release, tissue restrictions, probability thresholds, ties and transforms before preparing these images. Use `atlas_qc_notes` for uncertain or excluded voxels and registration findings. Check participant-level QC separately and enter the three tier-specific QC decisions in core/belt/parabelt order.
+The server atlas stage registers the supplied Jülich atlas to each participant’s native BOLD grid and writes 3D NIfTI masks with spatial units in mm. Review its alignment overlays before marking a tier as passing registration QC. The categorical tier image must use 0 for excluded/background, 1 for core, 2 for belt and 3 for parabelt. A separate image on the same grid uses 1 for left and 2 for right at every labeled tier voxel. The intended bilateral definitions are core (Te1.0, Te1.1), lateral belt (Te1.2, Te2.1, Te2.2) and parabelt (Te3, STS1, TPJ). TeI is excluded. The researcher defines atlas release, tissue restrictions, probability thresholds, ties and transforms before preparing these images. Use `atlas_qc_notes` for uncertain or excluded voxels and registration findings. Check participant-level QC separately and enter the three tier-specific QC decisions in core/belt/parabelt order.
 
 ```bash
 python mvpa.py manifest.json results/anatomy --phase anatomy
