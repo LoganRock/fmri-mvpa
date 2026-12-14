@@ -50,6 +50,29 @@ Use the local `freeview_commands.txt` to inspect the affine and nonlinear alignm
 
 The batch runner's Bash syntax and command routing were checked with mock FSL tools. Tests covered ordered execution, missing T1, command failure, a negative Jacobian blocking inversion, grid mismatch, duplicate IDs, and retrying without overwriting an earlier attempt. The single-participant 2 mm pilot was reported successful on the lab server. The batch itself awaits an authorized server run.
 
+### Batch atlas-to-functional pilot
+
+Use the same runner with a **local** tab-separated file that lists a verified registration image for each target BOLD. Keep participant identifiers, image paths, and results on the lab server. The file has a header and three columns:
+
+```text
+participant_id	target_bold	registration_epi
+sub-MEMR2-001	/absolute/path/to/native_bold.nii.gz	/absolute/path/to/registration_epi.nii.gz
+```
+
+The registration EPI must match the target BOLD's participant, coordinate grid and distortion state. Confirm those facts from the preprocessing record. Supply a 3D reference with tissue contrast or a compatible pre-high-pass 4D series that the runner can average before fitting. For the unrelated NORTAAM test only, a verified TOPUP-corrected, optimally combined pre-filter EPI from the corresponding Ruminate run is a candidate for a TOPUP-corrected target. The production study's inputs remain governed by its own preprocessing handoff.
+
+From the same `proc/` working directory, list participant numbers in the order they should run:
+
+```bash
+bash ~/batch_atlas_to_t1.sh --functional-inputs ~/functional_inputs.tsv 001 002
+```
+
+The runner checks spatial geometry, generates the atlas-to-T1 warp, fits EPI-to-T1 with FSL `epi_reg`, and inverts that affine. It composes the atlas-to-T1 warp with the T1-to-functional affine and resamples the four pilot core parcels once. The resulting `atlas_to_functional_warp.nii.gz` uses relative FSL displacements. It can also be applied to other probability maps defined on the same 2 mm atlas grid. The bundled atlas XML supplies the volume indices for the core pilot.
+
+Outputs are under `~/memri2-atlas-to-functional/sub-MEMR2-NNN/run.*` by default. Set `MEMRI2_ATLAS_FUNCTIONAL_OUTPUT` to change that location. Review the affine, nonlinear anatomy, EPI-to-T1 and native functional overlays using `freeview_commands.txt`. `COMPLETE` records command completion with visual QC pending. The four unthresholded probability maps are pilot outputs. Final tier masks still depend on the supplied atlas and the B4 rules. The mode uses a distortion-matched reference directly. An original distorted SBRef needs the separate distortion-aware transform chain when the target has been corrected.
+
+The mock integration tests check transform direction and order, parcel index lookup, functional grid mismatch, continuation after a participant fails, and preservation of the atlas-only entry point. The real FSL functional chain awaits verification on the lab server.
+
 Use [lss.example.json](../lss.example.json) for the BOLD run, design inputs, and binary GLM mask. The GLM mask should cover the full intended labeled ROI union. Add the generated masks and beta series to the [analysis manifest](../manifest.example.json), with the participant and tier flags required by the README. Run `anatomy` first to assess searchlight coverage. Run observed decoding separately from confirmatory inference.
 
 ```bash
