@@ -34,8 +34,12 @@ python examples/check_group_inference.py group-demo group-demo/results
 
 The group fixture begins with generated trial betas. The earlier single-participant fixture tests the GLM. Use a new output directory for a fresh run.
 
+## Category-blind LSS check
+
+On December 14, 2026, the study team confirmed the current-sound sharp null under a no-category-specific-carryover assumption. The current LSS implementation ran on the synthetic BOLD twice, with the category labels rotated by one position in each of the six blocks for the second run. The 24 design TSVs matched byte for byte, the beta arrays matched exactly, and all per-trial QC records matched. This checks invariance to the labels supplied to the GLM. The no-category-specific-carryover assumption concerns the experiment and is part of the interpretation of H1 and corrected H2.
+
 ## Remaining checks
 
-1. Confirm the sharp null and the fixed category-blind LSS betas under B1 before enabling study inference. [Draft 4.3.6](https://chatgpt.com/library?file_id=libfile_70792f3f2b9881918b9dd5a2de6d7172&account_id=personal) records the confirmed uniform-independent assignment schedule.
+1. Keep the frozen GLM and nuisance regressors category-blind under B3 and complete the temporal safeguards under B5. [Draft 4.3.7](https://chatgpt.com/library?file_id=libfile_8955718435388191b6f57e2a7c0ea537&account_id=personal) records the B1 decision, verified assignment schedule and current-sound sharp null.
 2. Confirm the supplied atlas and exact template, finalize the production probability, tissue, registration and coverage rules using anatomy alone, and validate the actual handoff under B2–B5.
 3. Run the combined registration batch on authorized data and finish C2 beta checks for realistic geometry, sensitivity variants, capped Monte Carlo throughput and resume behavior.
