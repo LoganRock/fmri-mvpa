@@ -9,14 +9,18 @@
   "randomization": {
     "mode": "independent_uniform_within_block",
     "assignment_verified": false,
-    "documentation": "Order was randomized without additional within-block constraints. Verify equal probabilities and independence across blocks and participants before enabling this mode."
+    "documentation": "Study team confirmation on 2026-12-14. Six blocks of four trials per participant, with all 24 orders equally likely and independent draws across blocks and participants. Confirm the sharp-null justification and fixed category-blind trial betas before enabling study inference."
   },
   "participants": [
     {
       "id": "sub-01",
       "participant_qc_pass": true,
       "all_24_betas_usable": true,
-      "tier_qc": [true, true, true],
+      "tier_qc": [
+        true,
+        true,
+        true
+      ],
       "atlas_qc_notes": "",
       "tiers": "data/sub-01/tiers.nii.gz",
       "hemispheres": "data/sub-01/hemispheres.nii.gz",
