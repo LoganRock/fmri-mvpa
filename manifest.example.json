@@ -1,5 +1,5 @@
 {
-  "h1_mode": "unselected",
+  "h1_mode": "fixed_centers",
   "qc_documentation": "",
   "anatomy": {
     "minimum_voxels": 17,
