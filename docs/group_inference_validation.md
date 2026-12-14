@@ -36,6 +36,6 @@ The group fixture begins with generated trial betas. The earlier single-particip
 
 ## Remaining checks
 
-1. Verify the original within-block assignment mechanism, schedule dependencies, and sharp-null justification under B1 before enabling study inference.
+1. Confirm the sharp null and the fixed category-blind LSS betas under B1 before enabling study inference. [Draft 4.3.6](https://chatgpt.com/library?file_id=libfile_70792f3f2b9881918b9dd5a2de6d7172&account_id=personal) records the confirmed uniform-independent assignment schedule.
 2. Confirm the supplied atlas and exact template, finalize the production probability, tissue, registration and coverage rules using anatomy alone, and validate the actual handoff under B2–B5.
 3. Run the combined registration batch on authorized data and finish C2 beta checks for realistic geometry, sensitivity variants, capped Monte Carlo throughput and resume behavior.
