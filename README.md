@@ -46,6 +46,8 @@ The fixture generates independent beta series for 16 synthetic participants. The
 
 ### 1. Review anatomy and upstream QC
 
+Apply the [B2 QC rules](docs/b2_quality_control.md) before decoding. The motion helper records flagged frames and whether the run passes the 20% cap. Use the timing, tedana, and registration evidence to set participant and tier QC separately.
+
 The server atlas stage registers the supplied Jülich atlas to each participant’s native BOLD grid and writes 3D NIfTI masks with spatial units in mm. Review its alignment overlays before marking a tier as passing registration QC. The categorical tier image must use 0 for excluded/background, 1 for core, 2 for belt and 3 for parabelt. A separate image on the same grid uses 1 for left and 2 for right at every labeled tier voxel. The intended bilateral definitions are core (Te1.0, Te1.1), lateral belt (Te1.2, Te2.1, Te2.2) and parabelt (Te3, STS1, TPJ). TeI is excluded. The researcher defines atlas release, tissue restrictions, probability thresholds, ties and transforms before preparing these images. Use `atlas_qc_notes` for uncertain or excluded voxels and registration findings. Check participant-level QC separately and enter the three tier-specific QC decisions in core/belt/parabelt order.
 
 ```bash
