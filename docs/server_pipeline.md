@@ -34,6 +34,22 @@ bash server_pipeline.sh freeview results/sub-01/atlas
 
 The atlas stage writes `tiers.nii.gz`, `hemispheres.nii.gz`, the transforms, warped parcel maps, the native BOLD reference, and T1 and gray-matter overlays. `atlas_qc.json` records counts, voxel volume, and input settings. Inspect the T1-to-template alignment as well as the atlas and structural overlays on the native BOLD reference. Review the auditory landmarks and coverage specified in the preregistration. Enter the actual decisions as `tier_qc` flags in the analysis manifest. The atlas stage leaves the review status pending. On a headless server, open the exported overlays in Freeview on a workstation with a graphical session. [Freeview command-line guide](https://surfer.nmr.mgh.harvard.edu/fswiki/FreeviewGuide/FreeviewReference/FreeviewCommandLineOptions)
 
+### Batch atlas-to-native-T1 pilot
+
+[Download or copy the standalone Bash runner](../batch_atlas_to_t1.sh) to the lab server. It needs Bash and FSL. From the derivatives `proc/` directory or its parent, run it with the MEMRI2 participant numbers you have permission to use. For example, these are placeholder numbers:
+
+```bash
+bash ~/batch_atlas_to_t1.sh 001 002 003
+```
+
+Set `MEMRI2_PROC_ROOT` once if launching from elsewhere. The runner expects `proc/sub-MEMR2-NNN/anat/sub-MEMR2-NNN_space-orig_desc-preproc_T1w.nii.gz` to be the whole-head native T1. Verify this anatomical handoff for the study. A standalone copy can be run without GitHub access on the lab server.
+
+This pilot uses the FSL-bundled 2 mm Jülich atlas grid and matching MNI152 template. Each participant is processed in sequence with BET, wide-search FLIRT, 2 mm FNIRT, a brain-masked Jacobian check, and inversion onto that participant's native T1 grid. A missing input or failed fit is reported and the batch continues. Each attempt gets its own directory under `~/memri2-atlas-to-t1/sub-MEMR2-NNN/run.*` or `MEMRI2_ATLAS_T1_OUTPUT` if set.
+
+Use the local `freeview_commands.txt` to inspect the affine and nonlinear alignment. `COMPLETE` means the warp and overlays were generated and visual QC is pending. After the overlay passes, retain `atlas_to_t1_warp.nii.gz` for that participant. Use it with probability maps on the matching 2 mm atlas grid and a separate verified T1-to-functional transform when targeting native BOLD. Confirm the supplied study atlas and its exact template under B4 before production use.
+
+The batch runner's Bash syntax and command routing were checked with mock FSL tools. Tests covered ordered execution, missing T1, command failure, a negative Jacobian blocking inversion, grid mismatch, duplicate IDs, and retrying without overwriting an earlier attempt. The single-participant 2 mm pilot was reported successful on the lab server. The batch itself awaits an authorized server run.
+
 Use [lss.example.json](../lss.example.json) for the BOLD run, design inputs, and binary GLM mask. The GLM mask should cover the full intended labeled ROI union. Add the generated masks and beta series to the [analysis manifest](../manifest.example.json), with the participant and tier flags required by the README. Run `anatomy` first to assess searchlight coverage. Run observed decoding separately from confirmatory inference.
 
 ```bash
