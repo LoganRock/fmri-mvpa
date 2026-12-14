@@ -6,7 +6,7 @@ Python implementation of Sections 18–24 of the attached preregistration draft 
 
 ## Setup
 
-Use Python 3.11 or newer. From the project directory:
+Use Python 3.11 or newer with compatible dependency wheels. Python 3.13 was used for the Apple Silicon smoke test. From the project directory:
 
 ```bash
 python -m venv .venv
@@ -31,6 +31,16 @@ python mvpa.py demo/manifest.json demo/results --phase inference
 ```
 
 The example exercises the GLM, all five searchlight maps and exact spatial inference with three weighted schedules. It uses one synthetic participant and deliberately tiny masks. Expect five accuracy maps and four corrected p-value maps in `demo/results/toy/`. The group tests report insufficient eligible participants. Study prerequisites and thresholds are described below.
+
+### Try the group inference fixture
+
+```bash
+python examples/make_group_fixture.py group-demo
+python mvpa.py group-demo/manifest.json group-demo/results --phase inference --jobs 4
+python examples/check_group_inference.py group-demo group-demo/results
+```
+
+The fixture generates independent beta series for 16 synthetic participants. The verifier checks group p-values, fixed-center failures, H2A contrasts, the minimum participant count and Holm correction. See the [group inference validation record](docs/group_inference_validation.md).
 
 ## Inputs and execution
 
@@ -84,16 +94,13 @@ Use separate outputs with `--variant cross-tier` (features can come from the com
 ## Statistical implementation and outputs
 
 For the B6 changes, see the [inference and reporting notes](docs/b6_follow_up.md).
-Set `h1_mode` in the manifest to `valid_draws` or `fixed_centers` to compare
-the two H1 modes. The default `unselected` leaves H1 inference unavailable
-until the mode is chosen. When the valid-draw mode discards any draws,
-the conditional p-value is reported separately from confirmatory Holm results.
+Use `h1_mode: "fixed_centers"` for primary H1, as specified in [preregistration draft 4.3.5](https://chatgpt.com/library?file_id=libfile_d2f1442c94888191aa0e646c0dc0c114&account_id=personal). The study template sets it explicitly. Fix eligible participants and anatomical searchlight centers for each tier before decoding. Any unresolved required score makes confirmatory H1 unavailable for that tier. Use `valid_draws` only for diagnostic comparisons. Its conditional p-value is kept outside confirmatory Holm results if draws are discarded. Manifests with an omitted or `unselected` mode leave H1 inference unavailable.
 
 | Outcome | Computation and output |
 | --- | --- |
 | RQ1 | One native NIfTI map of four-class balanced accuracy from 24 pooled outer-fold predictions. Six outer held-out blocks and five inner held-out blocks per outer fold. Scaling and L2 logistic fits are training-only. The inner score averages balanced accuracy over all five valid splits and takes the smaller C on ties. |
 | RQ2 | Four OvR native NIfTI maps from the same folds and grid. Training class weights are balanced. Observed predictions, trial labels, selected C and voxel coordinates are in `heldout.npz`. Fold diagnostics include confusion matrices, prediction frequencies, balanced accuracy, sensitivity and specificity per tier and task. |
-| H1 | Regional means over unthresholded usable centers. Each draw recomputes regional means for fixed, anatomically eligible participant sets and then takes participant means. An unresolved participant-region mean makes that tier test unavailable. |
+| H1 | Regional means over the fixed, anatomically eligible unthresholded centers. Every assignment uses the same centers and participant sets. A missing required score makes the tier test unavailable. |
 | H2 | Separate joint maximum-statistic reference for each participant across usable centers and all four OvR classes under the same assignment. A failed center is missing and other class-specific centers can still contribute. An incomplete null draw uses 1.0 as the upper bound on its joint maximum and retains its original weight. Corrected NIfTI maps and tier summaries report the results and use all eligible centers as the percentage denominator. Group presence reports exact counts and bounds against the full eligible denominator with a flag for the 15-participant minimum. Missing observed scores can make presence unresolved. |
 | H2A | Common usable centers across all four classes within each participant/tier. Pink minus the three-class natural mean in core and the reverse in parabelt. One-sided one-sample t-tests, a two-sided 95% interval, contrast SD and sensitivity diagnostics for skew or influential participants. A constant contrast sample has an undefined t-test. |
 | Multiplicity | One Holm correction over the three H1 and two H2A p-values. Unavailable tests contribute 1 to the adjustment and retain a missing reported p-value. H1 requires at least one significant tier. Full H2A support requires both significant contrasts. Group confirmatory tests require 15 eligible participants. |
