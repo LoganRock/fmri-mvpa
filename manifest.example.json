@@ -8,8 +8,8 @@
   },
   "randomization": {
     "mode": "independent_uniform_within_block",
-    "assignment_verified": false,
-    "documentation": "Study team confirmation on 2026-12-14. Six blocks of four trials per participant, with all 24 orders equally likely and independent draws across blocks and participants. Confirm the sharp-null justification and fixed category-blind trial betas before enabling study inference."
+    "assignment_verified": true,
+    "documentation": "The study team confirmed six blocks of four trials per participant, with all 24 within-block orders equally probable and independent draws across blocks and participants. The current-sound sharp null assumes no category-specific carryover into later trial estimates. The final GLM and nuisance regressors must remain category-blind so the same trial betas are used across reassignments. See preregistration draft 4.3.7."
   },
   "participants": [
     {
