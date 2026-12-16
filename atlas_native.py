@@ -102,13 +102,50 @@ def create_masks(config, output):
         or any(type(label) is not int or label <= 0 for label in gray_labels)
     ):
         raise ValueError("gray_matter_labels must be a nonempty list of positive integers")
-    parcels = {key: (base / spec["parcels"][key]).resolve() for key in exact_parcels}
+    parcels = {key: (base / filename).resolve()
+               for key, filename in spec["parcels"].items() if filename is not None}
+    missing_parcels = sorted(exact_parcels - parcels.keys())
+    unavailable_tiers = [
+        tier for tier, group in enumerate(PARCEL_GROUPS, 1)
+        if any(f"{side}:{parcel}" in missing_parcels for parcel in group for side in SIDES)
+    ]
+    if len(unavailable_tiers) == len(TIER_NAMES):
+        raise ValueError("No auditory tier has all required source parcel maps")
     if len(set(parcels.values())) != len(parcels):
         raise ValueError("Each hemisphere–parcel entry must refer to a distinct probability map")
     for key, path in sorted(parcels.items()):
         image = load_volume(path)
         check_grid(image, template_image, key)
         probabilities(image, scale)
+
+    bridge = spec.get("t1_to_bold_transform")
+    bridge_kind = "direct"
+    bridge_path = None
+    if "t1_to_bold_transform" in spec:
+        if (not isinstance(bridge, dict)
+                or bridge.get("kind") not in ("direct", "affine", "relative_warp")
+                or not isinstance(bridge.get("documentation"), str)
+                or not bridge["documentation"].strip()):
+            raise ValueError("Specify a T1-to-BOLD transform and document distortion-state provenance")
+        bridge_kind = bridge["kind"]
+        if bridge_kind != "direct":
+            filename = bridge.get("path")
+            if not isinstance(filename, str) or not filename.strip():
+                raise ValueError("Supply a T1-to-BOLD transform path")
+            bridge_path = (base / filename).resolve()
+            if not bridge_path.is_file():
+                raise FileNotFoundError(bridge_path)
+            if bridge_kind == "affine":
+                matrix = np.loadtxt(bridge_path)
+                if (matrix.shape != (4, 4) or not np.isfinite(matrix).all()
+                        or not np.allclose(matrix[3], [0, 0, 0, 1])
+                        or np.linalg.matrix_rank(matrix) != 4):
+                    raise ValueError("Expected a finite, nonsingular 4-by-4 FLIRT matrix")
+            else:
+                warp = load_volume(bridge_path, ndim=4)
+                check_grid(warp, reference, "T1-to-BOLD warp", ndim=4)
+                if warp.shape[3] != 3 or not np.isfinite(warp.get_fdata(dtype=np.float32)).all():
+                    raise ValueError("T1-to-BOLD warp must have three finite displacement volumes")
 
     commands = ["mri_convert", "flirt", "fnirt", "invwarp", "convert_xfm", "convertwarp", "applywarp"]
     missing = [cmd for cmd in commands if shutil.which(cmd) is None]
@@ -154,15 +191,25 @@ def create_masks(config, output):
     run("fnirt", f"--in={t1}", f"--ref={template}", f"--aff={affine}",
         f"--config={fnirt_config}", f"--cout={coefficients}", f"--iout={out / 't1_in_atlas.nii.gz'}")
     run("invwarp", f"--warp={coefficients}", f"--ref={t1}", f"--out={reverse}")
-    run("flirt", "-in", bold_ref, "-ref", t1, "-dof", 6, "-cost", "normmi", "-omat", bold_to_t1)
-    run("convert_xfm", "-omat", t1_to_bold, "-inverse", bold_to_t1)
-    run("convertwarp", f"--ref={bold_ref}", f"--warp1={reverse}", f"--postmat={t1_to_bold}",
+    if bridge_kind == "direct":
+        run("flirt", "-in", bold_ref, "-ref", t1, "-dof", 6, "-cost", "normmi", "-omat", bold_to_t1)
+        run("convert_xfm", "-omat", t1_to_bold, "-inverse", bold_to_t1)
+    else:
+        t1_to_bold = bridge_path
+    bridge_args = (("--rel", f"--warp2={t1_to_bold}") if bridge_kind == "relative_warp"
+                   else (f"--postmat={t1_to_bold}",))
+    run("convertwarp", f"--ref={bold_ref}", f"--warp1={reverse}", *bridge_args,
         "--relout", f"--out={composed}")
     t1_overlay = out / "t1_in_bold.nii.gz"
     gray_overlay = out / "gray_in_bold.nii.gz"
     for moving, dest, interp in ((t1, t1_overlay, "trilinear"), (gray_binary, gray_overlay, "nearestneighbour")):
-        run("flirt", "-in", moving, "-ref", bold_ref, "-applyxfm", "-init", t1_to_bold,
-            "-interp", interp, "-out", dest)
+        if bridge_kind == "relative_warp":
+            warp_interp = "nn" if interp == "nearestneighbour" else interp
+            run("applywarp", f"--in={moving}", f"--ref={bold_ref}", f"--warp={t1_to_bold}",
+                "--rel", f"--interp={warp_interp}", f"--out={dest}")
+        else:
+            run("flirt", "-in", moving, "-ref", bold_ref, "-applyxfm", "-init", t1_to_bold,
+                "-interp", interp, "-out", dest)
     gray_native = load_volume(gray_overlay)
     check_grid(gray_native, reference, "Native BOLD gray matter")
     gray = gray_native.get_fdata() == 1
@@ -172,20 +219,26 @@ def create_masks(config, output):
     maxima = np.zeros((6, *reference.shape), dtype=np.float32)
     warped_dir = out / "parcel_probabilities"
     warped_dir.mkdir()
-    parcel_counts = {}
+    parcel_counts = dict.fromkeys(missing_parcels)
     for tier, group in enumerate(PARCEL_GROUPS):
         for h, side in enumerate(SIDES):
             for parcel in group:
+                key = f"{side}:{parcel}"
+                if key not in parcels:
+                    continue
                 warped = warped_dir / f"{side}_{parcel}.nii.gz"
-                run("applywarp", f"--in={parcels[f'{side}:{parcel}']}", f"--ref={bold_ref}",
+                run("applywarp", f"--in={parcels[key]}", f"--ref={bold_ref}",
                     f"--warp={composed}", "--rel", "--interp=trilinear", "--datatype=float", f"--out={warped}")
                 image = load_volume(warped)
                 check_grid(image, reference, f"Warped {side}:{parcel}")
                 values = probabilities(image, scale)
-                parcel_counts[f"{side}:{parcel}"] = int(np.count_nonzero(gray & (values >= threshold)))
+                parcel_counts[key] = int(np.count_nonzero(gray & (values >= threshold)))
                 tier_side_max = maxima[tier * 2 + h]
                 np.maximum(tier_side_max, values, out=tier_side_max)
     tiers, hemispheres, ambiguous = assign_labels(maxima, gray, threshold, tie)
+    withheld = np.isin(tiers, unavailable_tiers)
+    tiers[withheld] = 0
+    hemispheres[withheld] = 0
     write_label(out / "tiers.nii.gz", tiers, reference)
     write_label(out / "hemispheres.nii.gz", hemispheres, reference)
     nib.save(reference, out / "bold_reference.nii.gz")
@@ -204,6 +257,9 @@ def create_masks(config, output):
         "input_config": spec,
         "input_config_path": str(config.resolve()),
         "software_paths": {cmd: shutil.which(cmd) for cmd in commands},
+        "t1_to_bold_transform_kind": bridge_kind,
+        "missing_source_parcels": missing_parcels,
+        "tiers_withheld_for_missing_source_parcels": [TIER_NAMES[i - 1] for i in unavailable_tiers],
         "gray_matter_voxels_above_threshold_by_parcel": parcel_counts,
         "bold_shape": list(reference.shape),
         "voxel_sizes_mm": list(reference.header.get_zooms()),

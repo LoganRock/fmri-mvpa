@@ -94,7 +94,11 @@ class NativeAtlasTests(unittest.TestCase):
                     Path(named["--out"]).touch()
                 if cmd == "convert_xfm":
                     Path(argv[argv.index("-omat") + 1]).touch()
-                if cmd == "applywarp":
+                if cmd == "applywarp" and Path(named["--warp"]).name == "bridge.nii.gz":
+                    self.assertIn("--rel", argv)
+                    self.assertIn("--interp=nn" if "gray" in named["--in"] else "--interp=trilinear", argv)
+                    shutil.copyfile(named["--in"], named["--out"])
+                elif cmd == "applywarp":
                     self.assertIn("--interp=trilinear", argv)
                     self.assertIn("--datatype=float", argv)
                     self.assertIn("--rel", argv)
@@ -124,6 +128,43 @@ class NativeAtlasTests(unittest.TestCase):
             self.assertEqual(qc["registration_qc"], "pending_visual_review")
             self.assertAlmostEqual(qc["tier_hemisphere_counts"]["core"]["left"]["volume_mm3"],
                                    13.824, places=4)
+
+            commands.clear()
+            save(root / "bridge.nii.gz", np.zeros((*voxels, 3)))
+            spec["parcels"]["left:Te2.1"] = None
+            save(root / "right_TPJ.nii.gz", np.zeros(voxels))
+            spec["t1_to_bold_transform"] = {
+                "kind": "relative_warp", "path": "bridge.nii.gz",
+                "documentation": "Mock bridge to the distortion-matched run reference.",
+            }
+            config.write_text(json.dumps(spec))
+            output = root / "atlas output bridge"
+            with patch("atlas_native.shutil.which", return_value="/mock/tool"), patch(
+                "atlas_native.subprocess.run", side_effect=stub
+            ):
+                create_masks(config, output)
+            self.assertEqual(sum(cmd[0] == "applywarp" for cmd in commands), 17)
+            self.assertFalse(any(cmd[0] == "convert_xfm" for cmd in commands))
+            composed = next(cmd for cmd in commands if cmd[0] == "convertwarp")
+            self.assertIn(f"--warp2={root / 'bridge.nii.gz'}", composed)
+            self.assertIn("--rel", composed)
+            qc = json.loads((output / "atlas_qc.json").read_text())
+            self.assertEqual(qc["missing_source_parcels"], ["left:Te2.1"])
+            self.assertEqual(qc["tiers_withheld_for_missing_source_parcels"], ["belt"])
+            counts = qc["gray_matter_voxels_above_threshold_by_parcel"]
+            self.assertIsNone(counts["left:Te2.1"])
+            self.assertEqual(counts["right:TPJ"], 0)
+            labels = nib.load(output / "tiers.nii.gz").get_fdata()
+            np.testing.assert_array_equal(labels[:, :2, 0], [[1, 1], [0, 0], [3, 3]])
+
+    def test_b4_inclusive_threshold_and_cross_label_tolerance(self):
+        maps = np.zeros((6, 4))
+        maps[0] = [0.25, 0.24999, 0.7, 0.7]
+        maps[2] = [0, 0, 0.6999995, 0.699998]
+        tiers, sides, ambiguous = assign_labels(maps, np.ones(4, dtype=bool), 0.25, 1e-6)
+        np.testing.assert_array_equal(tiers, [1, 0, 0, 1])
+        np.testing.assert_array_equal(sides, [1, 0, 0, 1])
+        self.assertEqual(ambiguous, 1)
 
 
 if __name__ == "__main__":

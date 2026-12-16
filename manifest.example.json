@@ -4,6 +4,7 @@
   "anatomy": {
     "minimum_voxels": 17,
     "minimum_coverage": 0.7,
+    "require_bilateral_centers": true,
     "thresholds_finalized": false
   },
   "randomization": {
