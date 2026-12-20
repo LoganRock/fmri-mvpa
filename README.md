@@ -1,8 +1,10 @@
 # Auditory fMRI searchlight MVPA
 
-**Early test version (v0.1.0-alpha.1)**
+**Synthetic-tested beta (v0.1.0-beta.1)**
 
-Python implementation of Sections 18–24 of the attached preregistration draft 4.3.1. The input is one native functional run or one 24-volume trial-beta series per participant. The project includes trial-level LSS, observed decoding, and group inference. It starts downstream of MEMRI2/tedana preprocessing. The project will receive the Jülich atlas and generate participant-specific atlas-to-native-BOLD transforms and ROI masks. The server atlas stage generates those masks for the alpha analysis.
+Python implementation of the preregistered analysis in Sections 18–24. The input is one native functional run or one 24-volume trial-beta series per participant. The project includes trial-level LSS, observed decoding, and group inference. It starts downstream of MEMRI2/tedana preprocessing. The project will receive the Jülich atlas and generate participant-specific atlas-to-native-BOLD transforms and ROI masks. The server atlas stage generates those masks for the analysis.
+
+The [Phase C validation record](docs/phase_c_validation.md) links the tested revision to its configurations, checks, and remaining study-data verification.
 
 ## Setup
 
