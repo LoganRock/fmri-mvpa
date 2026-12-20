@@ -1,10 +1,10 @@
 # Next steps for the fMRI MVPA preregistration and pipeline
 
 **Current milestone:** Synthetic-tested beta, `v0.1.0-beta.1`  
-**Working baseline:** [Preregistration draft 4.3.16](https://chatgpt.com/library?file_id=libfile_96baa1d7fed48191be23e05fed1c4de1&account_id=personal) and the MEMRI2 fMRI preprocessing guide.  
+**Working baseline:** [Preregistration draft 4.3.17](https://chatgpt.com/library?file_id=libfile_efc3c470f5608191b129783c9a648fac&account_id=personal) and the MEMRI2 fMRI preprocessing guide.  
 **Data-release gate:** The team receives study data only after the preregistration is fully complete. Before that point, use study-level documentation the data holder is allowed to provide and synthetic inputs. Participant-level recordings, logs, derivatives, masks and QC files are checked after release.
 
-**Start here:** Obtain the study-level timing evidence for A1 and the study description records for A3. Start the preregistration freeze audit under D1 using the verified Phase C checkpoint. Verify participant-level timing and completeness at E1 and the supplied atlas at E2 after release.
+**Start here:** Obtain the study-level timing evidence for A1 and the study description records for A3. Resolve the remaining evidence fields identified by the D1 review, then verify the final wording before freeze. Verify participant-level timing and completeness at E1 and the supplied atlas at E2 after release.
 
 The readiness milestones are a synthetic-tested **beta** before release, a **complete preregistration** before data access, and a **first final code version** after the released inputs and the preregistered workflow have been verified. Work through the tasks in order of dependency. The release condition concerns the preregistration, so remaining software verification can proceed in parallel and need not hold up a complete preregistration.
 
@@ -59,6 +59,7 @@ The readiness milestones are a synthetic-tested **beta** before release, a **com
 ## Phase 4 — Complete and freeze the preregistration before release
 
 - [ ] **D1. Audit the final draft.** Review each primary, descriptive and sensitivity analysis against the planned implementation. Replace unresolved methodological choices with fixed rules or explicit decision criteria, including what happens when the released inputs do not meet the plan. Clearly label participant-level checks and outcomes that will be recorded after release. **Complete when** all methodological decisions, contingencies and reporting rules are specified without requiring access to the study data.
+  - 2026-12-20 · Reviewed all 25 sections and recorded the edits in [draft 4.3.17](https://chatgpt.com/library?file_id=libfile_efc3c470f5608191b129783c9a648fac&account_id=personal) and the [section-by-section audit](docs/preregistration_audit.md). D1 remains open for A1 timing and A3 acquisition, recruitment, ethics and stimulus details, and reconfirmation of the prior-access statement at freeze.
 - [ ] **D2. Finalize and record the preregistration.** Archive the complete preregistration, record the registration or archive reference and date, and link the corresponding code and configuration snapshot. Record which code checks are complete as of the freeze. **Complete when** the frozen preregistration can be located and its completion precedes study data access. Proceed to Phase 5 only once the data holder releases the files.
 
 ## Phase 5 — Validate released data and prepare the first final code version
