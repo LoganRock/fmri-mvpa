@@ -53,8 +53,9 @@ def preflight(analysis_only):
 def prepare_mask(atlas_output, destination):
     import nibabel as nib
     import numpy as np
+    from nilearn.image import binarize_img
 
-    from atlas_native import load_volume, write_label
+    from atlas_native import load_volume
 
     if not (atlas_output / "COMPLETE").is_file():
         raise ValueError("Use a completed study atlas output directory")
@@ -67,7 +68,8 @@ def prepare_mask(atlas_output, destination):
     destination.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=destination.parent) as work:
         temporary = Path(work) / destination.name
-        write_label(temporary, (values > 0).astype(np.uint8), tiers)
+        mask = binarize_img(tiers, threshold=0, two_sided=False, copy_header=True)
+        nib.save(mask, temporary)
         # Publish atomically and preserve any existing destination.
         destination.hardlink_to(temporary)
     print(f"GLM mask: {destination}")
