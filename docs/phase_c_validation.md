@@ -48,4 +48,4 @@ After release, check actual timing and provenance, atlas and registration QC, el
 
 ## C3. Beta checkpoint
 
-The synthetic-tested checkpoint is `v0.1.0-beta.1`. The analysis code and study templates are the verified [pipeline snapshot](https://github.com/LoganRock/fmri-mvpa/commit/027c5df85ac3706d2f0cd4d3ad1787fbd769a0cd). The matching version entry is in [preregistration draft 4.3.16](https://chatgpt.com/library?file_id=libfile_96baa1d7fed48191be23e05fed1c4de1&account_id=personal). The added native-grid fixture and this record accompany the checkpoint.
+The synthetic-tested checkpoint is `v0.1.0-beta.1`. The analysis code and study templates are the verified [pipeline snapshot](https://github.com/LoganRock/fmri-mvpa/commit/027c5df85ac3706d2f0cd4d3ad1787fbd769a0cd). The matching version entry is in [preregistration draft 4.3.16](preregistration/Preregistration_rough_draft_4.3.16.docx). The added native-grid fixture and this record accompany the checkpoint.

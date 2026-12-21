@@ -6,7 +6,7 @@ Use `h1_mode: "fixed_centers"`. Fix participant eligibility and anatomical cente
 
 The fixed-center choice keeps H1's anatomical target constant and avoids replacing the assignment law with an unverified distribution conditional on successful fits. Randomization validity still depends on the original assignment law and a defensible sharp null. Properly specified conditional randomization tests can be valid, but the conditioning rule and its assignment distribution need separate justification. The valid-draw mode is a diagnostic for this study. Its regional means can use different centers even when every draw remains finite. If a regional mean is undefined, that mode reports its conditional tail and retained exact mass separately. The stricter primary rule can leave H1 unavailable when a required score fails, particularly in a large Monte Carlo run.
 
-This decision applies design-based principles described by [Hemerik and Goeman (2018)](https://doi.org/10.1007/s11749-017-0571-1), [Branson and Bind (2019)](https://doi.org/10.1177/0962280218756689), and the neuroimaging exchangeability guidance in [Winkler et al. (2014)](https://doi.org/10.1016/j.neuroimage.2014.01.060). [Preregistration draft 4.3.5](https://chatgpt.com/library?file_id=libfile_d2f1442c94888191aa0e646c0dc0c114&account_id=personal) records the decision in Sections 18–19 and 23 and includes a dated version entry.
+This decision applies design-based principles described by [Hemerik and Goeman (2018)](https://doi.org/10.1007/s11749-017-0571-1), [Branson and Bind (2019)](https://doi.org/10.1177/0962280218756689), and the neuroimaging exchangeability guidance in [Winkler et al. (2014)](https://doi.org/10.1016/j.neuroimage.2014.01.060). [Preregistration draft 4.3.5](preregistration/Preregistration_rough_draft_4.3.5.docx) records the decision in Sections 18–19 and 23 and includes a dated version entry.
 
 ## Validation through December 14, 2026
 
@@ -40,6 +40,6 @@ On December 14, 2026, the study team confirmed the current-sound sharp null unde
 
 ## Remaining checks
 
-1. Keep the frozen GLM and nuisance regressors category-blind under B3 and complete the temporal safeguards under B5. [Draft 4.3.7](https://chatgpt.com/library?file_id=libfile_8955718435388191b6f57e2a7c0ea537&account_id=personal) records the B1 decision, verified assignment schedule and current-sound sharp null.
+1. Keep the frozen GLM and nuisance regressors category-blind under B3 and complete the temporal safeguards under B5. [Draft 4.3.7](preregistration/Preregistration_rough_draft_4.3.7.docx) records the B1 decision, verified assignment schedule and current-sound sharp null.
 2. Confirm the supplied atlas and exact template, finalize the production probability, tissue, registration and coverage rules using anatomy alone, and validate the actual handoff under B2–B5.
 3. Run the combined registration batch on authorized data and finish C2 beta checks for realistic geometry, sensitivity variants, capped Monte Carlo throughput and resume behavior.

@@ -1,6 +1,6 @@
 # B6 implementation follow-up
 
-**Status** Review accepted. The updates are recorded in [preregistration draft 4.3.2](https://chatgpt.com/library?file_id=libfile_c3071037fd4c8191a7a3973d970d968b&account_id=personal). The choice of primary H1 mode is tracked as B6a.  
+**Status** Review accepted. The updates are recorded in [preregistration draft 4.3.2](preregistration/Preregistration_rough_draft_4.3.2.docx). The choice of primary H1 mode is tracked as B6a.  
 **Baseline** Preregistration draft 4.3.1 and the [original B6 audit](b6_audit.md).  
 **Date** 2026-11-30
 
