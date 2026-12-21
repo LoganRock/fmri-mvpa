@@ -6,7 +6,9 @@ Python implementation of the preregistered analysis in Sections 18–24. The inp
 
 The [Phase C validation record](docs/phase_c_validation.md) links the tested revision to its configurations, checks, and remaining study-data verification.
 
-The numbered Word drafts are in the [preregistration archive](docs/preregistration/README.md). OpenAI’s ChatGPT and Codex assisted with drafting, documentation, code and synthetic validation (OpenAI, 2026a, 2026b). The disclosure describes the scope of that assistance. [AI use and references](docs/ai_use.md)
+The numbered Word drafts are in the [preregistration archive](docs/preregistration/README.md).
+
+The lead analyst made the final analysis decisions. The lead analyst and Professor Jordan Poppenk jointly developed the formal analysis plan and research questions. OpenAI’s ChatGPT and Codex assisted with drafting, documentation, code and synthetic validation (OpenAI, 2026a, 2026b). The disclosure describes the scope of that assistance. [AI use and references](docs/ai_use.md)
 
 ## Setup
 
