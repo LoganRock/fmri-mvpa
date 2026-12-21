@@ -1,6 +1,6 @@
 # Generative AI use
 
-The lead analyst made the final analysis decisions. The lead analyst and Professor Jordan Poppenk jointly developed the formal analysis plan and research questions.
+Logan Rock, the lead analyst, made the final analysis decisions. Logan Rock and Dr. Jordan Poppenk jointly developed the formal analysis plan and research questions.
 
 OpenAI’s ChatGPT and Codex assisted with the preregistration drafts, supporting documentation, and development of this repository (OpenAI, 2026a, 2026b). The links below cite the tools at the product level. The available project record identifies these roles:
 

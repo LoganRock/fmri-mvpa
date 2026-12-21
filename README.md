@@ -8,7 +8,7 @@ The [Phase C validation record](docs/phase_c_validation.md) links the tested rev
 
 The numbered Word drafts are in the [preregistration archive](docs/preregistration/README.md).
 
-The lead analyst made the final analysis decisions. The lead analyst and Professor Jordan Poppenk jointly developed the formal analysis plan and research questions. OpenAI’s ChatGPT and Codex assisted with drafting, documentation, code and synthetic validation (OpenAI, 2026a, 2026b). The disclosure describes the scope of that assistance. [AI use and references](docs/ai_use.md)
+Logan Rock, the lead analyst, made the final analysis decisions. Logan Rock and Dr. Jordan Poppenk jointly developed the formal analysis plan and research questions. OpenAI’s ChatGPT and Codex assisted with drafting, documentation, code and synthetic validation (OpenAI, 2026a, 2026b). The disclosure describes the scope of that assistance. [AI use and references](docs/ai_use.md)
 
 ## Setup
 
