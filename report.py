@@ -164,6 +164,7 @@ def confusion_panels(results, ids, out):
         labels = DISPLAY if task == "four_class" else ("Other sounds", "Target sound")
         fig, axes = plt.subplots(1, len(TIERS), figsize=(12, 4.6), layout="constrained",
                                  sharex=True, sharey=True)
+        first_populated = next((tier for tier in TIERS if matrices[tier, task]), None)
         for tier, ax in zip(TIERS, axes):
             records = matrices[tier, task]
             label = "Lateral belt" if tier == "belt" else tier.capitalize()
@@ -177,6 +178,7 @@ def confusion_panels(results, ids, out):
             ax.imshow(mean, vmin=0, vmax=1, cmap="Blues")
             ax.set_xticks(range(len(labels)), labels, rotation=32, ha="right")
             ax.set_yticks(range(len(labels)), labels)
+            ax.tick_params(labelleft=tier == first_populated)
             for (i, j), value in np.ndenumerate(mean):
                 ax.text(j, i, f"{value:.0%}", ha="center", va="center",
                         color="white" if value > .55 else "#16243a")
