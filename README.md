@@ -20,7 +20,7 @@ Copy `lss.example.json` and `manifest.example.json` to study-specific configurat
 
 ## Linux server and MATLAB
 
-Use the [lab quick start](docs/lab_quickstart.md) for the production handoff, preflight and combined analysis command.
+Use the [lab quick start](docs/lab_quickstart.md) for setup, the combined analysis command, and the rationale for each software dependency.
 
 Use the [server pipeline guide](docs/server_pipeline.md) for FreeSurfer/FSL atlas registration, Freeview QC, and running the existing analysis stages from LXTerminal or MATLAB.
 

@@ -11,10 +11,11 @@ from tempfile import TemporaryDirectory
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.colors import BoundaryNorm, ListedColormap
+from matplotlib.colors import ListedColormap
 from matplotlib.patches import Patch
 import nibabel as nib
 import numpy as np
+from nilearn.plotting import plot_roi
 
 from atlas_native import (PARCEL_GROUPS, SIDES, assign_labels, check_grid,
                           load_volume, probabilities)
@@ -352,9 +353,6 @@ def group_maps(group, alpha, out, *, atlas=None, template=None, tiers=None, spac
         raise ValueError("Group tiers must use 0 outside the atlas and 1–3 for core, belt and parabelt")
     tests = {result["test"]: result for result in group["tests"]}
     rows, figures = [], []
-    canonical = nib.as_closest_canonical(reference)
-    background = canonical.get_fdata(dtype=np.float32)
-    zooms = canonical.header.get_zooms()[:3]
     for number, family, mapped_tiers in (
         (8, "H1", TIERS), (9, "H2A", ("core", "parabelt")),
     ):
@@ -377,29 +375,16 @@ def group_maps(group, alpha, out, *, atlas=None, template=None, tiers=None, spac
         header.set_intent("none", name="Holm regional")
         nib.save(nib.Nifti1Image(values, reference.affine, header), out / f"{basename}.nii.gz")
 
-        image = nib.as_closest_canonical(nib.Nifti1Image(status, reference.affine))
-        data = np.asarray(image.dataobj)
-        fig, axes = plt.subplots(1, 3, figsize=(11, 4), layout="constrained")
+        display_img = nib.Nifti1Image(status, reference.affine) if status.any() else None
+        fig = plt.figure(figsize=(11, 4))
         colors = ListedColormap(["#a7a7a7", "#88acd0", "#ab3c28"])
-        norm = BoundaryNorm([.5, 1.5, 2.5, 3.5], colors.N)
-        for axis, ax, plane in zip(range(3), axes, ("Sagittal", "Coronal", "Axial")):
-            across = tuple(i for i in range(3) if i != axis)
-            counts = np.count_nonzero(data, axis=across)
-            idx = int(np.argmax(counts)) if counts.any() else data.shape[axis] // 2
-            base = np.take(background, idx, axis=axis).T
-            overlay = np.take(data, idx, axis=axis).T
-            aspect = zooms[across[1]] / zooms[across[0]]
-            ax.imshow(base, cmap="gray", origin="lower", aspect=aspect, interpolation="nearest")
-            ax.imshow(np.ma.masked_equal(overlay, 0), cmap=colors, norm=norm, origin="lower",
-                      aspect=aspect, interpolation="nearest", alpha=.82)
-            ax.set_title(plane)
-            ax.set_axis_off()
-            if axis != 0:
-                ax.text(.03, .94, "L", transform=ax.transAxes, color="white")
-                ax.text(.97, .94, "R", ha="right", transform=ax.transAxes, color="white")
+        plot_roi(display_img, bg_img=reference, figure=fig, axes=(.02, .16, .96, .80),
+                 display_mode="ortho", threshold=.5, vmin=.5, vmax=3.5, alpha=.82,
+                 cmap=colors, colorbar=False, draw_cross=False, black_bg=False,
+                 resampling_interpolation="nearest")
         handles = [Patch(color=color, label=label) for color, label in zip(
             colors.colors, ("Unavailable", "Above threshold", "Holm significant"))]
-        fig.legend(handles=handles, loc="outside lower center", ncols=3, frameon=False)
+        fig.legend(handles=handles, loc="lower center", ncols=3, frameon=False)
         name = f"{basename}.png"
         fig.savefig(out / name, dpi=170)
         plt.close(fig)
@@ -407,7 +392,7 @@ def group_maps(group, alpha, out, *, atlas=None, template=None, tiers=None, spac
         figures.append(figure(number, title, name,
                               "Each color covers an atlas tier and represents one regional test. "
                               "Red indicates significance, blue indicates a p value above the threshold, "
-                              "and gray indicates an unavailable test. Slices maximize displayed tier coverage."))
+                              "and gray indicates an unavailable test. Slice coordinates are in template space."))
     write_csv(out / "group_map_tests.csv", list(rows[0]), rows)
     provenance = {"template_space": space, "tier_labels": dict(enumerate(TIERS, 1)),
                   "input_sha256": {str(path): digest(path) for path in inputs},
