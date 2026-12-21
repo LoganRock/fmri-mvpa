@@ -9,8 +9,8 @@
   "gray_matter": "inputs/sub-01/cortical_gray_binary.mgz",
   "gray_matter_labels": null,
   "probability_scale": null,
-  "probability_threshold": null,
-  "tie_tolerance": null,
+  "probability_threshold": 0.25,
+  "tie_tolerance": 1e-06,
   "parcels": {
     "left:Te1.0": "atlas/left_Te1.0.nii.gz",
     "right:Te1.0": "atlas/right_Te1.0.nii.gz",
@@ -28,5 +28,10 @@
     "right:STS1": "atlas/right_STS1.nii.gz",
     "left:TPJ": "atlas/left_TPJ.nii.gz",
     "right:TPJ": "atlas/right_TPJ.nii.gz"
+  },
+  "t1_to_bold_transform": {
+    "kind": null,
+    "path": null,
+    "documentation": ""
   }
 }

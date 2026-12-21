@@ -1,22 +1,27 @@
 {
-  "h1_mode": "unselected",
+  "h1_mode": "fixed_centers",
   "qc_documentation": "",
   "anatomy": {
     "minimum_voxels": 17,
     "minimum_coverage": 0.7,
+    "require_bilateral_centers": true,
     "thresholds_finalized": false
   },
   "randomization": {
     "mode": "independent_uniform_within_block",
-    "assignment_verified": false,
-    "documentation": "Order was randomized without additional within-block constraints. Verify equal probabilities and independence across blocks and participants before enabling this mode."
+    "assignment_verified": true,
+    "documentation": "The study team confirmed six blocks of four trials per participant, with all 24 within-block orders equally probable and independent draws across blocks and participants. The current-sound sharp null assumes no category-specific carryover into later trial estimates. The final GLM and nuisance regressors must remain category-blind so the same trial betas are used across reassignments. See preregistration draft 4.3.7."
   },
   "participants": [
     {
       "id": "sub-01",
       "participant_qc_pass": true,
       "all_24_betas_usable": true,
-      "tier_qc": [true, true, true],
+      "tier_qc": [
+        true,
+        true,
+        true
+      ],
       "atlas_qc_notes": "",
       "tiers": "data/sub-01/tiers.nii.gz",
       "hemispheres": "data/sub-01/hemispheres.nii.gz",

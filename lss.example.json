@@ -3,11 +3,23 @@
   "mask": "data/sub-01/glm_mask.nii.gz",
   "trials": "data/sub-01/trials.tsv",
   "confounds": "data/sub-01/confounds.tsv",
-  "confound_columns": [],
-  "spike_volumes": [],
   "hrf": "glover",
-  "frame_time_reference_seconds": 0.0,
+  "frame_time_reference_seconds": null,
   "drift": "cosine_0.008",
-  "minimum_residual_df": null,
-  "maximum_scaled_condition_number": null
+  "input_profile": "memri2_primary",
+  "intake": {
+    "verified": false,
+    "bold_stage": "native_tedana_prefilter",
+    "documentation": ""
+  },
+  "motion_columns": [
+    "trans_x",
+    "trans_y",
+    "trans_z",
+    "rot_x",
+    "rot_y",
+    "rot_z"
+  ],
+  "rotation_units": null,
+  "verified_power_fd_column": null
 }

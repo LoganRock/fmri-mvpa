@@ -96,7 +96,8 @@ def read_trials(path):
     return labels
 
 
-def load_participant(spec, base, minimum, coverage, cross_tier, anatomy_only):
+def load_participant(spec, base, minimum, coverage, cross_tier, anatomy_only,
+                     require_bilateral_centers=False):
     reference = nib.load(file_at(base, spec["tiers"]))
     labels = reference.get_fdata()
     if labels.ndim != 3 or not np.isin(labels, [0, 1, 2, 3]).all():
@@ -134,22 +135,27 @@ def load_participant(spec, base, minimum, coverage, cross_tier, anatomy_only):
         usable = members & (counts >= minimum)
         n = int(members.sum())
         fraction = float(usable.sum() / n) if n else 0.0
+        sides = {}
+        for code, side in enumerate(("left", "right"), 1):
+            on_side = hemispheres == code
+            side_voxels = int((members & on_side).sum())
+            side_centers = int((usable & on_side).sum())
+            sides[side] = {
+                "tier_voxels": side_voxels,
+                "valid_centers": side_centers,
+                "coverage": side_centers / side_voxels if side_voxels else None,
+            }
+        bilateral = all(side["valid_centers"] > 0 for side in sides.values())
         regions.append({
             "tier": TIERS[tier], "tier_qc_pass": qc_pass, "tier_voxels": n,
             "mask_volume_mm3": n * abs(float(np.linalg.det(affine[:3, :3]))),
             "geometrically_valid_centers": int(usable.sum()), "coverage": fraction,
-            "eligible": bool(qc_pass and n and usable.any() and fraction >= coverage),
+            "eligible": bool(qc_pass and n and usable.any() and fraction >= coverage
+                             and (bilateral or not require_bilateral_centers)),
+            "has_bilateral_valid_centers": bilateral,
             "neighborhood_voxel_counts": np.bincount(counts[members]).tolist(),
             "truncated_fraction": float(np.mean(counts[members] < full_count)) if n else None,
-            "hemispheres": {
-                side: {
-                    "tier_voxels": int((members & (hemispheres == code)).sum()),
-                    "valid_centers": int((usable & (hemispheres == code)).sum()),
-                    "coverage": (float((usable & (hemispheres == code)).sum() /
-                                       (members & (hemispheres == code)).sum())
-                                 if (members & (hemispheres == code)).any() else None),
-                } for code, side in enumerate(("left", "right"), 1)
-            },
+            "hemispheres": sides,
         })
     eligible = np.array([region["eligible"] for region in regions])
     valid = (counts >= minimum) & eligible[tiers]
@@ -573,7 +579,10 @@ def group_summary(results, weights, inference, randomized, h1_mode="unselected",
                                 p=float(test.pvalue), status="available")
         tests.append(item)
     # A tail conditional on fit success is a diagnostic pending validation.
-    adjusted = holm([item["p"] if item["status"] == "available" else None for item in tests])
+    adjusted = holm([
+        item["p"] if item["status"] == "available" and (i >= 3 or h1_mode == "fixed_centers") else None
+        for i, item in enumerate(tests)
+    ])
     for item, value in zip(tests, adjusted):
         item["holm_p"] = value
     h2 = {}
@@ -687,8 +696,13 @@ def main():
     if inference and (settings.get("thresholds_finalized") is not True or
                       not manifest.get("qc_documentation", "").strip()):
         raise ValueError("Inference requires finalized anatomy thresholds and documented QC")
+    bilateral = settings.get("require_bilateral_centers", False)
+    if type(bilateral) is not bool:
+        raise ValueError("require_bilateral_centers must be a JSON boolean")
     setup = dict(minimum=minimum, coverage=coverage, cross_tier=args.variant == "cross-tier",
                  anatomy_only=anatomy_only)
+    if "require_bilateral_centers" in settings:
+        setup["require_bilateral_centers"] = bilateral
     partial_run = args.participant or args.summarize or args.resume
     if args.participant and (not set(args.participant) <= set(ids) or len(set(args.participant)) != len(args.participant)):
         raise ValueError("Worker IDs must be distinct participants who passed input QC")

@@ -13,6 +13,7 @@ from nilearn.glm.first_level import FirstLevelModel, compute_regressor
 from nilearn.glm.first_level.design_matrix import create_cosine_drift
 
 from mvpa import dump, file_at, image_like, on_grid
+from qc_motion import motion_qc, power_fd
 
 TR, DURATION, SPACING, HIGH_PASS = 1.0, 8.0, 12.0, 0.008
 
@@ -30,6 +31,40 @@ def lss_design(events, frame_times, nuisance, drift, hrf, trial):
     ).set_axis(frame_times)
 
 
+def primary_motion_design(spec, base, n_frames):
+    """Build six motion regressors, their first differences, and B2 spike indices."""
+    columns = spec.get("motion_columns", [])
+    if len(columns) != 6 or len(set(columns)) != 6:
+        raise ValueError("Specify three translation and three rotation columns, in that order.")
+    units = spec.get("rotation_units")
+    if units not in ("radians", "degrees"):
+        raise ValueError("Document the motion rotations as radians or degrees.")
+    table = pd.read_csv(file_at(base, spec["confounds"]), sep="\t")
+    if len(table) != n_frames:
+        raise ValueError("Motion confounds must have one aligned row per BOLD frame.")
+    motion = table[columns].to_numpy(dtype=float, copy=True)
+    if not np.isfinite(motion).all():
+        raise ValueError("The six motion columns must contain only finite values.")
+    if units == "degrees":
+        motion[:, 3:] = np.deg2rad(motion[:, 3:])
+    fd_column = spec.get("verified_power_fd_column")
+    if fd_column:
+        report = motion_qc(table[fd_column].to_numpy(dtype=float))
+        report["method"] = "verified_power_fd_column"
+    else:
+        report = motion_qc(power_fd(motion[:, :3], motion[:, 3:]))
+        report["method"] = "recomputed_power_fd"
+    names = [
+        "motion_tx", "motion_ty", "motion_tz", "motion_rx", "motion_ry", "motion_rz",
+    ]
+    deltas = np.diff(motion, axis=0, prepend=motion[:1])
+    nuisance = pd.DataFrame(
+        np.column_stack((motion, deltas)),
+        columns=names + [f"{name}_diff" for name in names],
+    )
+    return nuisance, report
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("config", type=Path)
@@ -37,6 +72,21 @@ def main():
     args = parser.parse_args()
     spec = json.loads(args.config.read_text())
     base = args.config.resolve().parent
+    profile = spec.get("input_profile")
+    if profile not in (None, "memri2_primary"):
+        raise ValueError("Unknown LSS input profile.")
+    primary = profile == "memri2_primary"
+    if primary:
+        intake = spec.get("intake", {})
+        if (intake.get("verified") is not True or
+                intake.get("bold_stage") != "native_tedana_prefilter" or
+                not intake.get("documentation", "").strip() or
+                spec.get("frame_time_reference_seconds") is None):
+            raise ValueError("Verify B3 derivative provenance and document frame timing at intake.")
+        if spec["hrf"] != "glover" or spec["drift"] != "cosine_0.008":
+            raise ValueError("The primary profile uses Glover HRF and 0.008 Hz cosine drift.")
+        if spec.get("confound_columns") or spec.get("spike_volumes"):
+            raise ValueError("The primary profile builds confounds and spikes from verified motion inputs.")
     bold = nib.load(file_at(base, spec["bold"]))
     if len(bold.shape) != 4 or bold.header.get_xyzt_units()[0] != "mm":
         raise ValueError("Expected a 4D native BOLD image with spatial units in mm")
@@ -81,13 +131,22 @@ def main():
         raise ValueError("Choose the explicitly documented drift implementation")
     drift = pd.DataFrame(values, columns=columns)
 
-    selected_confounds = spec["confound_columns"]
-    nuisance = pd.DataFrame(index=range(n_frames))
-    if selected_confounds:
-        nuisance = pd.read_csv(file_at(base, spec["confounds"]), sep="\t")[selected_confounds]
-        if len(nuisance) != n_frames or not np.isfinite(nuisance.to_numpy(dtype=float)).all():
-            raise ValueError("Selected confounds must be finite with one row per BOLD frame")
-    spikes = spec["spike_volumes"]
+    motion_report = None
+    if primary:
+        nuisance, motion_report = primary_motion_design(spec, base, n_frames)
+        spikes = motion_report["flagged_volume_indices"]
+        if not motion_report["motion_qc_pass"]:
+            args.output.mkdir(parents=True, exist_ok=False)
+            dump(args.output / "motion_qc.json", motion_report)
+            raise ValueError("B2 run motion limit exceeded; see motion_qc.json.")
+    else:
+        selected_confounds = spec["confound_columns"]
+        nuisance = pd.DataFrame(index=range(n_frames))
+        if selected_confounds:
+            nuisance = pd.read_csv(file_at(base, spec["confounds"]), sep="\t")[selected_confounds]
+            if len(nuisance) != n_frames or not np.isfinite(nuisance.to_numpy(dtype=float)).all():
+                raise ValueError("Selected confounds must be finite with one row per BOLD frame")
+        spikes = spec["spike_volumes"]
     if len(set(spikes)) != len(spikes) or any(type(i) is not int or not 0 <= i < n_frames for i in spikes):
         raise ValueError("Spike volumes must be unique zero-based BOLD indices")
     for i in spikes:
@@ -97,6 +156,8 @@ def main():
         nuisance[name] = (np.arange(n_frames) == i).astype(float)
 
     args.output.mkdir(parents=True, exist_ok=False)
+    if motion_report is not None:
+        dump(args.output / "motion_qc.json", motion_report)
     matrices, diagnostics = [], []
     for trial in range(24):
         design = lss_design(events, frame_times, nuisance, drift, hrf, trial)
@@ -113,11 +174,15 @@ def main():
             "scaled_condition_number": condition if np.isfinite(condition) else None,
         })
         matrices.append(design)
-    dump(args.output / "design_qc.json", {"settings": spec, "tr_seconds": TR, "designs": diagnostics})
+    max_condition = 1000 if primary else spec.get("maximum_scaled_condition_number")
+    min_df = 1 if primary else spec.get("minimum_residual_df")
+    qc = {"settings": spec, "tr_seconds": TR, "designs": diagnostics}
+    if primary:
+        qc["fit_thresholds"] = {"maximum_scaled_condition_number": max_condition,
+                                "minimum_residual_df_nominal": min_df}
+    dump(args.output / "design_qc.json", qc)
     if any(d["rank"] != len(d["columns"]) or d["residual_df_nominal"] <= 0 for d in diagnostics):
         raise ValueError("Rank-deficient design or no residual degrees of freedom; see design_qc.json")
-    max_condition = spec.get("maximum_scaled_condition_number")
-    min_df = spec.get("minimum_residual_df")
     if max_condition is not None and (not np.isfinite(max_condition) or max_condition < 1):
         raise ValueError("maximum_scaled_condition_number must be finite and at least one")
     if min_df is not None and (type(min_df) is not int or min_df < 1):
@@ -143,7 +208,7 @@ def main():
             raise ValueError(f"Nonfinite target effect for trial {i}; no complete beta series written")
         effects.append(np.where(mask == 1, effect, np.nan))
     nib.save(image_like(np.stack(effects, axis=-1).astype(np.float32), bold), args.output / "betas.nii.gz")
-    dump(args.output / "design_qc.json", {"settings": spec, "tr_seconds": TR, "designs": diagnostics})
+    dump(args.output / "design_qc.json", qc)
     (args.output / "COMPLETE").touch()
 
 
