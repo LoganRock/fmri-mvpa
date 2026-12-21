@@ -17,9 +17,10 @@ def read_json(path):
     return json.loads(path.read_text())
 
 
-def check_holm(items):
-    # Unavailable tests keep their slots in the five-test family.
-    active = sorted((item["p"], i) for i, item in enumerate(items) if item["p"] is not None)
+def check_holm(items, diagnostic=False):
+    # Unavailable and diagnostic tests keep their slots in the five-test family.
+    active = sorted((item["p"], i) for i, item in enumerate(items)
+                    if item["p"] is not None and (not diagnostic or i >= 3))
     adjusted = [None] * 5
     running_max = 0.0
     for rank, (p, index) in enumerate(active):
@@ -78,6 +79,7 @@ def verify(fixture, output):
         np.testing.assert_allclose([item["mean"], item["sd"], item["t"], item["p"]],
                                    [mean, sd, statistic, stdtr(len(ids) - 1, -statistic)])
     check_holm(items)
+    check_holm(valid["tests"], diagnostic=True)
 
     partial_counts = [x.copy() for x in counts]
     assert partial_counts[0][1, 0] >= 2
@@ -105,7 +107,7 @@ def verify(fixture, output):
     weighted_tail = weights[retained][surviving >= items[0]["mean"] - 1e-12].sum()
     np.testing.assert_allclose(valid_h1["conditional_p"], weighted_tail / weights[retained].sum())
     check_holm(fixed_missing["tests"])
-    check_holm(valid_missing["tests"])
+    check_holm(valid_missing["tests"], diagnostic=True)
 
     unresolved = deepcopy(results)
     unresolved[0][0]["regions"][2]["pink_minus_natural"] = None
