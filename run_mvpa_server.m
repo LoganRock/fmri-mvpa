@@ -4,13 +4,14 @@ function output = run_mvpa_server(varargin)
 %   run_mvpa_server('lss', lssConfig, lssOutput)
 %   run_mvpa_server('anatomy', manifest, outputDir, '--variant', 'strict')
 %   run_mvpa_server('observed', manifest, outputDir, '--jobs', '4')
+%   run_mvpa_server('report', resultsDir, reportDir, '--group-atlas', atlasConfig)
 %   run_mvpa_server('freeview', atlasOutput)
 
     if ~isunix || ismac
         error('fmri:ServerPlatform', 'Run this entry point in MATLAB on Linux.');
     end
     if isempty(varargin)
-        error('fmri:MissingStage', 'Specify atlas, lss, anatomy, observed, inference or freeview.');
+        error('fmri:MissingStage', 'Specify atlas, lss, anatomy, observed, inference, report or freeview.');
     end
     labPath = '/home/jpoppenk/Documents/MATLAB/';
     if isfolder(labPath)

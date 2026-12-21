@@ -126,3 +126,44 @@ python mvpa.py manifest.json results/primary --phase inference --summarize
 Run one worker per scheduled participant, or use `--resume --jobs 4` to process outstanding participants and summarize. A completed participant is published as an atomic directory and reused. Restarting during a participant begins that participant again. Use separate output directories for separate runs or settings.
 
 The single-run design tests held-out blocks within that run. Before confirmatory use, verify the timing, preprocessing and motion/denoising/registration QC, atlas construction, censor handling, GLM thresholds and actual stimulus-assignment process. These study-specific decisions cannot be inferred from the draft alone.
+
+## Read and export results
+
+Create an APA 7-style HTML report from a completed observed or inference result
+directory. The analysis can finish on a server without a graphical session.
+
+```bash
+bash server_pipeline.sh report results/primary reports/primary
+```
+
+Open `reports/primary/index.html`. The report includes four-class and
+one-versus-rest confusion matrices, RQ2 box plots by tier and sound, paired
+box plots for the two H2A contrasts, regional test statistics, H2 presence
+counts and bounds, and CSV exports. Confusion matrices weight participants
+equally within each tier and task. RQ2 box plots use participant means over
+shared centers for the four one-versus-rest scores. N labels identify the
+participants contributing to each panel. Keep the report directory together
+to retain its linked figures and exports.
+
+For group-space maps of the Holm results from a fixed-center H1 inference run,
+supply a verified [atlas configuration](atlas.example.json). Reporting uses its
+template and probability maps to make display labels on the exact group grid.
+The subject-specific paths in that configuration are unnecessary for this stage.
+
+```bash
+bash server_pipeline.sh report results/primary reports/primary-with-maps \
+  --group-atlas config/verified_atlas.json
+```
+
+If categorical group tier labels already exist, use `--group-template
+TEMPLATE.nii.gz --group-tiers TIERS.nii.gz --group-space "exact template version"`.
+Both images must share the same millimetre grid. Labels 1, 2 and 3 represent
+core, lateral belt and parabelt, respectively, with 0 outside the atlas.
+
+The H1 and H2A PNG and NIfTI maps display one Holm-adjusted p value for each
+regional test. The display masks illustrate where the tested tiers sit in
+group space. Participant registration, coverage, and the tested participant
+sets remain in the native-space analysis records. H2 spatial correction
+uses a different, within-participant maximum-statistic family. Reports give
+its group presence counts and bounds separately. Use a new report directory
+for each analysis variant.

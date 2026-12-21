@@ -6,7 +6,7 @@ python_bin=${MVPA_PYTHON:-python3}
 
 if [[ $# -lt 1 ]]; then
     echo "Usage: bash server_pipeline.sh STAGE CONFIG OUTPUT [MVPA_OPTIONS]" >&2
-    echo "Stages: atlas, lss, anatomy, observed, inference, freeview ATLAS_OUTPUT" >&2
+    echo "Stages: atlas, lss, anatomy, observed, inference, report RESULTS OUTPUT [MAP_OPTIONS], freeview ATLAS_OUTPUT" >&2
     exit 2
 fi
 stage=$1
@@ -30,6 +30,9 @@ case "$stage" in
             exit 2
         fi
         exec "$python_bin" "$repo_dir/mvpa.py" "$@" --phase "$stage"
+        ;;
+    report)
+        exec "$python_bin" "$repo_dir/report.py" "$@"
         ;;
     freeview)
         if [[ $# -ne 1 || ! -f "$1/COMPLETE" || ! -f "$1/atlas_qc.json" ]]; then
