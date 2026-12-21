@@ -1,0 +1,60 @@
+{
+  "participants": 16,
+  "exact_schedule_weights": [
+    0.01,
+    0.11,
+    0.28,
+    0.6
+  ],
+  "complete_case_tests": [
+    {
+      "test": "H1_core",
+      "n": 16,
+      "mean": 0.4947916666666667,
+      "p": 0.01,
+      "holm_p": 0.03
+    },
+    {
+      "test": "H1_belt",
+      "n": 16,
+      "mean": 1,
+      "p": 0.01,
+      "holm_p": 0.03
+    },
+    {
+      "test": "H1_parabelt",
+      "n": 16,
+      "mean": 0.9869791666666667,
+      "p": 0.01,
+      "holm_p": 0.03
+    },
+    {
+      "test": "H2A_core",
+      "n": 16,
+      "mean": 0.3460648148148148,
+      "p": 1.220088029849516e-17,
+      "holm_p": 6.10044014924758e-17
+    },
+    {
+      "test": "H2A_parabelt",
+      "n": 16,
+      "mean": 0.5324074074074074,
+      "p": 4.1005133231049857e-13,
+      "holm_p": 1.6402053292419943e-12
+    }
+  ],
+  "partial_center": {
+    "fixed": "unresolved_fixed_center_set",
+    "valid": "available"
+  },
+  "whole_mean_missing": {
+    "fixed": "unresolved_fixed_center_set",
+    "valid": "conditional_valid_draws",
+    "discarded_draws": 1,
+    "retained_mass": 0.89,
+    "conditional_p": 0.011235955056179775
+  },
+  "h2a_missing_contrast_n": 15,
+  "below_minimum_n": 14,
+  "h2_unresolved_count": 1
+}

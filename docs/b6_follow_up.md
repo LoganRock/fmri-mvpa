@@ -1,12 +1,12 @@
 # B6 implementation follow-up
 
-**Status** Awaiting final review. The choice of primary H1 mode is tracked as B6a.  
+**Status** Review accepted. The updates are recorded in [preregistration draft 4.3.2](https://chatgpt.com/library?file_id=libfile_c3071037fd4c8191a7a3973d970d968b&account_id=personal). The choice of primary H1 mode is tracked as B6a.  
 **Baseline** Preregistration draft 4.3.1 and the [original B6 audit](b6_audit.md).  
 **Date** 2026-11-30
 
 | Audit item | Implementation and reporting |
 | --- | --- |
-| F1 · H1 valid draws | `h1_mode: "valid_draws"` holds the eligible participant set fixed. Each participant-tier mean uses finite searchlight scores. A joint draw is retained for a tier only when every eligible participant has a finite mean. Report total, valid and discarded draws. Renormalize retained assignment probabilities in exact mode and report retained probability mass. If any draw is discarded, label the result `conditional_valid_draws` and omit its p-value from confirmatory Holm and support calculations. Conditioning on fit success needs justification before confirmatory use. |
+| F1 · H1 valid draws | `h1_mode: "valid_draws"` holds the eligible participant set fixed. Each participant-tier mean uses finite searchlight scores. A joint draw is retained for a tier only when every eligible participant has a finite mean. Report total, valid and discarded draws. Renormalize retained assignment probabilities in exact mode and report retained probability mass. If any draw is discarded, label the result `conditional_valid_draws`. Valid-draw H1 p-values remain diagnostic and stay outside confirmatory Holm and support calculations. Conditioning on fit success needs justification before confirmatory use. |
 | F1 · H1 fixed centers | `h1_mode: "fixed_centers"` uses the anatomy/QC-defined eligible centers in both observed and reassigned data. An unavailable required center makes the tier test unavailable. Complete draws use the original probability law. `main` defaults to `unselected` until B6a is resolved. |
 | F2 · H2 null fits | For training folds missing any required class, record the failure before calling the solver. For failed fits, record convergence warnings, perfect training prediction as a separation clue, constant columns (including all-constant designs), nonfinite coefficients and numerical errors where applicable. These flags may overlap. The existing 1,000/5,000-iteration attempts use identical settings apart from the iteration limit. Constant columns alone do not invalidate a successful fit. For each draw with an unresolved eligible center–class score, use 1.0 as an upper bound on the joint null maximum. Keep the draw and its weight. Keep missing observed scores missing. The NPZ records which draws used the bound and JSON reports their count and fit diagnostics. |
 | F3 · H2 descriptive presence | A participant is a known success once two eligible tiers have corrected hits. With fewer than two confirmed hits, treat the case as unresolved when missing scores could supply the remaining hit or hits. A participant whose spatial inference is unavailable is also unresolved. Report known successes, known non-successes and unresolved cases against the full eligible denominator. Bounds are `successes/N` to `(successes + unresolved)/N`. These are descriptive identification bounds. Report whether the draft's minimum of 15 is met. |
@@ -26,7 +26,7 @@ Run from the repository root with `python -m unittest discover -s tests -p test_
 | T10, T15 | A partially failed or wholly failed draw uses the 1.0 upper bound. Missing training classes, convergence warning, perfect training prediction and constant-column flags are observable. An otherwise successful all-constant fit stays usable. |
 | T11 | Allowing only registration-passed tiers in the cross-tier variant excludes a failed neighboring tier's features. |
 
-## Draft changes to carry forward after review
+## Draft 4.3.2 changes
 
 - **§18** Specify H2 known success, known non-success and unresolved counts and bounds against the full eligible denominator. Keep the tier percentage denominator and common-center definition.
 - **§19** State how required classes, convergence and constant features are checked. Describe the H2 draw ceiling and reported diagnostics. Specify fold dispersion, H2A test reporting and constant-contrast handling.
@@ -34,4 +34,4 @@ Run from the repository root with `python -m unittest discover -s tests -p test_
 - **§23** Refer back to the H2 bounds and null-draw rule where missing fits are discussed.
 - **§24** Specify that cross-tier feature voxels must come from registration-QC-passing tiers. In §19 attribute image masking to Nilearn and native-affine neighborhoods to SciPy.
 
-Save these decisions in the next numbered draft with the dated B6 version entry after final review. The comparative H1 test, final protocol decisions and full production workload remain separate milestones.
+Draft 4.3.2 records these decisions in its dated B6 version entry. The comparative H1 test, final protocol decisions and full production workload remain separate milestones.
