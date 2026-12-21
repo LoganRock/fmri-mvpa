@@ -178,10 +178,16 @@ class InferenceAudit(unittest.TestCase):
             mvpa.assignments_for(dict(spec, assignment_verified=False), ["a"], [], Path("."))
 
     def test_09_h1_requires_one_adjusted_significant_tier(self):
-        output = valid_draw_summary([participant(i) for i in range(15)], np.array([0.005, 0.995]), True, True)
+        records = [participant(i) for i in range(15)]
+        counts = [np.full((2, 3), 3) for _ in records]
+        strong_weights = np.array([0.005, 0.995])
+        output = mvpa.group_summary(records, strong_weights, True, True, "fixed_centers", counts)
         self.assertTrue(output["H1_supported"])
-        output = valid_draw_summary([participant(i) for i in range(15)], np.array([0.2, 0.8]), True, True)
+        output = mvpa.group_summary(records, np.array([0.2, 0.8]), True, True, "fixed_centers", counts)
         self.assertFalse(output["H1_supported"])
+        diagnostic = valid_draw_summary(records, strong_weights, True, True)
+        self.assertIsNone(diagnostic["H1_supported"])
+        self.assertTrue(all(row["p"] == 0.005 and row["holm_p"] is None for row in diagnostic["tests"][:3]))
 
 
     def test_14_h1_fixed_centers_and_unselected_paths(self):

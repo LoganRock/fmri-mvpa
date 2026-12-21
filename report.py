@@ -83,7 +83,11 @@ def inference_tables(group, alpha, out):
     for result in group["tests"]:
         descriptive = (result.get("observed_descriptive") or result.get("descriptive") or {})
         low, high = result.get("ci95") or (None, None)
-        p = result["holm_p"] if result["status"] == "available" else None
+        diagnostic = result["test"].startswith("H1_") and group["h1_mode"] == "valid_draws"
+        p = result["holm_p"] if result["status"] == "available" and not diagnostic else None
+        raw_p = result["p"] if p is not None else None
+        if diagnostic:
+            raw_p = result.get("conditional_p", result["p"])
         tests.append({
             "test": TEST_NAMES[result["test"]],
             "eligible_n": result.get("anatomically_eligible_n", result["n"]),
@@ -92,8 +96,9 @@ def inference_tables(group, alpha, out):
             "median": descriptive.get("median"), "min": descriptive.get("min"),
             "max": descriptive.get("max"), "ci95_low": low, "ci95_high": high,
             "t": result.get("t"), "df": result.get("df"), "cohen_dz": result.get("cohen_dz"),
-            "raw_p": result["p"] if p is not None else None,
-            "holm_p": p, "holm_decision": ("Unavailable" if p is None else
+            "raw_p": raw_p,
+            "holm_p": p, "holm_decision": ("Diagnostic only" if diagnostic else
+                                           "Unavailable" if p is None else
                                            "Significant" if p <= alpha else "Above threshold"),
             "status": result["status"].replace("_", " "),
         })
@@ -112,7 +117,8 @@ def inference_tables(group, alpha, out):
         statistic = "—" if row["t"] is None else f"{row['t']:.2f} ({row['df']})"
         interval = ("—" if row["ci95_low"] is None else
                     f"[{row['ci95_low']:.3f}, {row['ci95_high']:.3f}]")
-        decision = row["status"].capitalize() if row["holm_p"] is None else row["holm_decision"]
+        decision = (row["status"].capitalize() if row["holm_decision"] == "Unavailable"
+                    else row["holm_decision"])
         return (row["test"], row["eligible_n"], row["descriptive_n"], fmt(row["mean"]),
                 fmt(row["sd"]), interval, statistic, fmt(row["cohen_dz"]),
                 p_fmt(row["raw_p"]), p_fmt(row["holm_p"]), decision)

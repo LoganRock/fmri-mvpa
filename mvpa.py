@@ -579,7 +579,10 @@ def group_summary(results, weights, inference, randomized, h1_mode="unselected",
                                 p=float(test.pvalue), status="available")
         tests.append(item)
     # A tail conditional on fit success is a diagnostic pending validation.
-    adjusted = holm([item["p"] if item["status"] == "available" else None for item in tests])
+    adjusted = holm([
+        item["p"] if item["status"] == "available" and (i >= 3 or h1_mode == "fixed_centers") else None
+        for i, item in enumerate(tests)
+    ])
     for item, value in zip(tests, adjusted):
         item["holm_p"] = value
     h2 = {}

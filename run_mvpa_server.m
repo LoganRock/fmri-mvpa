@@ -1,5 +1,7 @@
 function output = run_mvpa_server(varargin)
 %RUN_MVPA_SERVER Run a stage of the shared fMRI pipeline on a Linux server.
+%   run_mvpa_server('preflight')
+%   run_mvpa_server('study', manifest, outputDir, '--phase', 'inference')
 %   run_mvpa_server('atlas', atlasConfig, atlasOutput)
 %   run_mvpa_server('lss', lssConfig, lssOutput)
 %   run_mvpa_server('anatomy', manifest, outputDir, '--variant', 'strict')
@@ -11,7 +13,7 @@ function output = run_mvpa_server(varargin)
         error('fmri:ServerPlatform', 'Run this entry point in MATLAB on Linux.');
     end
     if isempty(varargin)
-        error('fmri:MissingStage', 'Specify atlas, lss, anatomy, observed, inference, report or freeview.');
+        error('fmri:MissingStage', 'Specify preflight, atlas, freeview, glm-mask, lss, anatomy, observed, inference, report or study.');
     end
     labPath = '/home/jpoppenk/Documents/MATLAB/';
     if isfolder(labPath)

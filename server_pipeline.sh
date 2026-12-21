@@ -5,14 +5,17 @@ repo_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 python_bin=${MVPA_PYTHON:-python3}
 
 if [[ $# -lt 1 ]]; then
-    echo "Usage: bash server_pipeline.sh STAGE CONFIG OUTPUT [MVPA_OPTIONS]" >&2
-    echo "Stages: atlas, lss, anatomy, observed, inference, report RESULTS OUTPUT [MAP_OPTIONS], freeview ATLAS_OUTPUT" >&2
+    echo "Usage: bash server_pipeline.sh STAGE [OPTIONS]" >&2
+    echo "Stages: preflight, atlas, freeview, glm-mask, lss, anatomy, observed, inference, report, study" >&2
     exit 2
 fi
 stage=$1
 shift
 
 case "$stage" in
+    preflight|glm-mask|study)
+        exec "$python_bin" "$repo_dir/lab_workflow.py" "$stage" "$@"
+        ;;
     atlas|lss)
         if [[ $# -ne 2 ]]; then
             echo "$stage requires CONFIG and OUTPUT" >&2

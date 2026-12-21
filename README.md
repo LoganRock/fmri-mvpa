@@ -20,6 +20,8 @@ Copy `lss.example.json` and `manifest.example.json` to study-specific configurat
 
 ## Linux server and MATLAB
 
+Use the [lab quick start](docs/lab_quickstart.md) for the production handoff, preflight and combined analysis command.
+
 Use the [server pipeline guide](docs/server_pipeline.md) for FreeSurfer/FSL atlas registration, Freeview QC, and running the existing analysis stages from LXTerminal or MATLAB.
 
 ## Try the synthetic example
@@ -100,7 +102,7 @@ Use separate outputs with `--variant cross-tier` (features can come from the com
 ## Statistical implementation and outputs
 
 For the B6 changes, see the [inference and reporting notes](docs/b6_follow_up.md).
-Use `h1_mode: "fixed_centers"` for primary H1, as specified in [preregistration draft 4.3.5](https://chatgpt.com/library?file_id=libfile_d2f1442c94888191aa0e646c0dc0c114&account_id=personal). The study template sets it explicitly. Fix eligible participants and anatomical searchlight centers for each tier before decoding. Any unresolved required score makes confirmatory H1 unavailable for that tier. Use `valid_draws` only for diagnostic comparisons. Its conditional p-value is kept outside confirmatory Holm results if draws are discarded. Manifests with an omitted or `unselected` mode leave H1 inference unavailable.
+Use `h1_mode: "fixed_centers"` for primary H1, as specified in [preregistration draft 4.3.5](https://chatgpt.com/library?file_id=libfile_d2f1442c94888191aa0e646c0dc0c114&account_id=personal). The study template sets it explicitly. Fix eligible participants and anatomical searchlight centers for each tier before decoding. Any unresolved required score makes confirmatory H1 unavailable for that tier. Use `valid_draws` only for diagnostic comparisons. Diagnostic H1 p-values stay outside confirmatory Holm in both complete and conditional valid-draw analyses. Manifests with an omitted or `unselected` mode leave H1 inference unavailable.
 
 | Outcome | Computation and output |
 | --- | --- |
